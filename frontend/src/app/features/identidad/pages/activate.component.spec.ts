@@ -76,8 +76,15 @@ describe('ActivateComponent', () => {
   });
 
   it('con contraseñas válidas y coincidentes activa, carga la sesión y navega a la raíz', async () => {
-    activacionMock.activarCuenta.mockResolvedValue({ userId: 'u', clubId: 'c', role: 'ALUMNO' });
-    sessionMock.loadCurrent.mockReturnValue(of({ userId: 'u', clubId: 'c', role: 'ALUMNO' }));
+    activacionMock.activarCuenta.mockResolvedValue({
+      userId: 'u',
+      clubId: 'c',
+      role: 'ALUMNO',
+      nombre: 'Laura Gómez',
+    });
+    sessionMock.loadCurrent.mockReturnValue(
+      of({ userId: 'u', clubId: 'c', role: 'ALUMNO', nombre: 'Laura Gómez' }),
+    );
     component.form.setValue({ password: validPassword, confirm: validPassword });
 
     await component.submit();
@@ -94,8 +101,15 @@ describe('ActivateComponent', () => {
   });
 
   it('marcar la casilla de consentimiento la envia como true', async () => {
-    activacionMock.activarCuenta.mockResolvedValue({ userId: 'u', clubId: 'c', role: 'ALUMNO' });
-    sessionMock.loadCurrent.mockReturnValue(of({ userId: 'u', clubId: 'c', role: 'ALUMNO' }));
+    activacionMock.activarCuenta.mockResolvedValue({
+      userId: 'u',
+      clubId: 'c',
+      role: 'ALUMNO',
+      nombre: 'Laura Gómez',
+    });
+    sessionMock.loadCurrent.mockReturnValue(
+      of({ userId: 'u', clubId: 'c', role: 'ALUMNO', nombre: 'Laura Gómez' }),
+    );
     component.form.setValue({ password: validPassword, confirm: validPassword });
     component.consentGranted.set(true);
 

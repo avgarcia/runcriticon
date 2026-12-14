@@ -25,7 +25,9 @@ describe('authGuard', () => {
   }
 
   it('deja pasar cuando hay sesión activa', async () => {
-    sessionMock.loadCurrent.mockReturnValue(of({ userId: 'u', clubId: 'c', role: 'ADMIN' }));
+    sessionMock.loadCurrent.mockReturnValue(
+      of({ userId: 'u', clubId: 'c', role: 'ADMIN', nombre: 'Laura Gómez' }),
+    );
     await expect(firstValueFrom(runGuard('/coaches'))).resolves.toBe(true);
   });
 

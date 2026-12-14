@@ -9,13 +9,12 @@ import com.runcriticon.identidad.application.usecases.password.ChangeExpiredPass
 import com.runcriticon.identidad.application.usecases.session.QueryCurrentSessionQuery
 import com.runcriticon.identidad.infrastructure.ratelimit.ClientIpResolver
 import com.runcriticon.identidad.infrastructure.rest.mappers.toErrorResponse
+import com.runcriticon.identidad.infrastructure.rest.mappers.toSessionResponse
 import com.runcriticon.shared.api.rest.CredentialsRequest
 import com.runcriticon.shared.api.rest.ErrorResponse
 import com.runcriticon.shared.api.rest.PasswordChangeRequest
-import com.runcriticon.shared.api.rest.SessionResponse
 import com.runcriticon.shared.autorizacion.annotations.AuthenticatedOnly
 import com.runcriticon.shared.autorizacion.annotations.NoAuthRequired
-import com.runcriticon.shared.autorizacion.model.Principal
 import com.runcriticon.shared.autorizacion.spring.SecuritySessionManager
 import com.runcriticon.shared.tenancy.ClubId
 import jakarta.servlet.http.HttpServletRequest
@@ -83,8 +82,8 @@ class SessionController(
                     throttle.reset(ThrottleProfile.LOGIN, accountKey)
                     when (outcome) {
                         is LoginOutcome.Authenticated -> {
-                            sessionManager.startSession(outcome.principal, request, response)
-                            ResponseEntity.ok(outcome.principal.toSessionResponse())
+                            sessionManager.startSession(outcome.session.principal, request, response)
+                            ResponseEntity.ok(outcome.session.toSessionResponse())
                         }
 
                         LoginOutcome.PasswordExpired ->
@@ -135,15 +134,19 @@ class SessionController(
             .execute(ClubId.of(UUID.fromString(clubId)), req.email, req.currentPassword, req.newPassword)
             .fold(
                 { error -> error.toErrorResponse() },
-                { principal ->
-                    sessionManager.startSession(principal, request, response)
-                    ResponseEntity.ok(principal.toSessionResponse())
+                { session ->
+                    sessionManager.startSession(session.principal, request, response)
+                    ResponseEntity.ok(session.toSessionResponse())
                 },
             )
 
     @GetMapping("/actual")
     @AuthenticatedOnly("Devuelve el propio principal de la sesión; no hay recurso que autorizar")
-    fun current(): SessionResponse = queryCurrentSession.execute().toSessionResponse()
+    fun current(): ResponseEntity<*> =
+        queryCurrentSession.execute().fold(
+            { error -> error.toErrorResponse() },
+            { session -> ResponseEntity.ok(session.toSessionResponse()) },
+        )
 
     @PostMapping("/cierre")
     @AuthenticatedOnly("Cierra la propia sesión del llamador; no hay recurso de terceros que autorizar")
@@ -155,10 +158,3 @@ class SessionController(
         return ResponseEntity.noContent().build()
     }
 }
-
-private fun Principal.toSessionResponse(): SessionResponse =
-    SessionResponse(
-        userId = userId,
-        clubId = clubId,
-        role = SessionResponse.Role.forValue(role.code),
-    )

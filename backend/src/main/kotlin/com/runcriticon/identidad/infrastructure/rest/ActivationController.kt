@@ -4,12 +4,11 @@ import com.runcriticon.identidad.application.usecases.account.ActivateAccountCom
 import com.runcriticon.identidad.application.usecases.invitation.InvitationDetails
 import com.runcriticon.identidad.application.usecases.invitation.ResolveInvitationQuery
 import com.runcriticon.identidad.infrastructure.ratelimit.ClientIpResolver
+import com.runcriticon.identidad.infrastructure.rest.mappers.toActivationResponse
 import com.runcriticon.identidad.infrastructure.rest.mappers.toErrorResponse
 import com.runcriticon.shared.api.rest.ActivationRequest
-import com.runcriticon.shared.api.rest.ActivationResponse
 import com.runcriticon.shared.api.rest.DetalleInvitacion
 import com.runcriticon.shared.autorizacion.annotations.NoAuthRequired
-import com.runcriticon.shared.autorizacion.model.Principal
 import com.runcriticon.shared.autorizacion.spring.SecuritySessionManager
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -55,9 +54,9 @@ class ActivationController(
                 userAgent = request.getHeader("User-Agent") ?: "unknown",
             ).fold(
                 { error -> error.toErrorResponse() },
-                { principal ->
-                    sessionManager.startSession(principal, request, response)
-                    ResponseEntity.ok(principal.toActivationResponse())
+                { session ->
+                    sessionManager.startSession(session.principal, request, response)
+                    ResponseEntity.ok(session.toActivationResponse())
                 },
             )
 
@@ -75,13 +74,6 @@ class ActivationController(
                 { details -> ResponseEntity.ok(details.toDetalleInvitacion()) },
             )
 }
-
-private fun Principal.toActivationResponse(): ActivationResponse =
-    ActivationResponse(
-        userId = userId,
-        clubId = clubId,
-        role = ActivationResponse.Role.forValue(role.code),
-    )
 
 private fun InvitationDetails.toDetalleInvitacion(): DetalleInvitacion =
     DetalleInvitacion(

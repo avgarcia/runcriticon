@@ -49,14 +49,22 @@ async function mockApi(
       });
     }
     return route.fulfill({
-      json: { userId: 'u1', clubId: 'c1', role: 'ALUMNO', __consentimientoEnviado: body.consentimiento },
+      json: {
+        userId: 'u1',
+        clubId: 'c1',
+        role: 'ALUMNO',
+        nombre: 'Laura Gómez',
+        __consentimientoEnviado: body.consentimiento,
+      },
     });
   });
   await page.route('**/api/sesion/actual', (route) =>
-    route.fulfill({ json: { userId: 'u1', clubId: 'c1', role: 'ALUMNO' } }),
+    route.fulfill({ json: { userId: 'u1', clubId: 'c1', role: 'ALUMNO', nombre: 'Laura Gómez' } }),
   );
   await page.route('**/api/me/permissions', (route) => route.fulfill({ json: {} }));
-  await page.route('**/api/me/plan*', (route) => route.fulfill({ json: { semana: '2026-08-17', sesiones: [] } }));
+  await page.route('**/api/me/plan*', (route) =>
+    route.fulfill({ json: { semana: '2026-08-17', sesiones: [] } }),
+  );
 }
 
 test.describe('Activación de cuenta', () => {
@@ -76,13 +84,19 @@ test.describe('Activación de cuenta', () => {
         return route.fulfill({ json: invitationDetailsBody });
       }
       sentBody = route.request().postDataJSON();
-      return route.fulfill({ json: { userId: 'u1', clubId: 'c1', role: 'ALUMNO' } });
+      return route.fulfill({
+        json: { userId: 'u1', clubId: 'c1', role: 'ALUMNO', nombre: 'Laura Gómez' },
+      });
     });
     await page.route('**/api/sesion/actual', (route) =>
-      route.fulfill({ json: { userId: 'u1', clubId: 'c1', role: 'ALUMNO' } }),
+      route.fulfill({
+        json: { userId: 'u1', clubId: 'c1', role: 'ALUMNO', nombre: 'Laura Gómez' },
+      }),
     );
     await page.route('**/api/me/permissions', (route) => route.fulfill({ json: {} }));
-    await page.route('**/api/me/plan*', (route) => route.fulfill({ json: { semana: '2026-08-17', sesiones: [] } }));
+    await page.route('**/api/me/plan*', (route) =>
+      route.fulfill({ json: { semana: '2026-08-17', sesiones: [] } }),
+    );
     await page.goto('/activar?token=tok-123');
 
     await page.getByLabel('Contraseña', { exact: true }).fill('clave-clave-clave');
@@ -99,13 +113,19 @@ test.describe('Activación de cuenta', () => {
         return route.fulfill({ json: invitationDetailsBody });
       }
       sentBody = route.request().postDataJSON();
-      return route.fulfill({ json: { userId: 'u1', clubId: 'c1', role: 'ALUMNO' } });
+      return route.fulfill({
+        json: { userId: 'u1', clubId: 'c1', role: 'ALUMNO', nombre: 'Laura Gómez' },
+      });
     });
     await page.route('**/api/sesion/actual', (route) =>
-      route.fulfill({ json: { userId: 'u1', clubId: 'c1', role: 'ALUMNO' } }),
+      route.fulfill({
+        json: { userId: 'u1', clubId: 'c1', role: 'ALUMNO', nombre: 'Laura Gómez' },
+      }),
     );
     await page.route('**/api/me/permissions', (route) => route.fulfill({ json: {} }));
-    await page.route('**/api/me/plan*', (route) => route.fulfill({ json: { semana: '2026-08-17', sesiones: [] } }));
+    await page.route('**/api/me/plan*', (route) =>
+      route.fulfill({ json: { semana: '2026-08-17', sesiones: [] } }),
+    );
     await page.goto('/activar?token=tok-123');
 
     await page.getByLabel('Contraseña', { exact: true }).fill('clave-clave-clave');

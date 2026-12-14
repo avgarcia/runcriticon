@@ -19,7 +19,7 @@ async function mockApi(page: Page, role: 'ADMIN' | 'ENTRENADOR' | 'ALUMNO'): Pro
   // Registrada la primera: Playwright prioriza las rutas registradas después.
   await page.route('**/api/**', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/sesion/actual', (route) =>
-    route.fulfill({ json: { userId: 'u-1', clubId: 'club-1', role } }),
+    route.fulfill({ json: { userId: 'u-1', clubId: 'club-1', role, nombre: 'Laura Gómez' } }),
   );
   await page.route('**/api/me/marcas', (route) => route.fulfill({ json: { marcas: [] } }));
   await page.route('**/api/me/permissions', (route) =>

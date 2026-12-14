@@ -107,7 +107,7 @@ class MagicLinkIntegrationTest {
         requestMagicLink.execute(clubId, "ana@club.test", "203.0.113.1").shouldBeRight()
         val rawToken = awaitMagicLinkFor("ana@club.test").rawToken.value
 
-        val principal = consumeMagicLink.execute(rawToken).shouldBeRight()
+        val principal = consumeMagicLink.execute(rawToken).shouldBeRight().principal
         principal.clubId shouldBe clubId.value
         principal.role shouldBe Role.ENTRENADOR
 

@@ -19,7 +19,9 @@ async function mockApi(page: Page): Promise<EstadoMock> {
 
   await page.route('**/api/**', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/sesion/actual', (route) =>
-    route.fulfill({ json: { userId: 'u-1', clubId: 'club-1', role: 'ENTRENADOR' } }),
+    route.fulfill({
+      json: { userId: 'u-1', clubId: 'club-1', role: 'ENTRENADOR', nombre: 'Laura Gómez' },
+    }),
   );
   await page.route('**/api/me/permissions', (route) =>
     route.fulfill({ json: { PLAN: ['CREATE', 'LIST', 'PUBLISH'], GROUP: ['LIST'] } }),

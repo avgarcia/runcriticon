@@ -12,6 +12,7 @@ import com.runcriticon.identidad.application.ports.outbound.security.PasswordHas
 import com.runcriticon.identidad.application.ports.outbound.security.TokenHasher
 import com.runcriticon.identidad.application.usecases.account.ActivateAccountCommand
 import com.runcriticon.identidad.application.usecases.magiclink.ConsumeMagicLinkCommand
+import com.runcriticon.identidad.application.usecases.session.StartedSession
 import com.runcriticon.identidad.domain.audit.AuditEntry
 import com.runcriticon.identidad.domain.audit.AuditEventType
 import com.runcriticon.identidad.domain.errors.IdentidadError
@@ -20,7 +21,6 @@ import com.runcriticon.identidad.domain.magiclink.MagicLinkPurpose
 import com.runcriticon.shared.application.annotations.ApplicationService
 import com.runcriticon.shared.autorizacion.SessionRevoker
 import com.runcriticon.shared.autorizacion.annotations.NoAuthRequired
-import com.runcriticon.shared.autorizacion.model.Principal
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
@@ -32,8 +32,8 @@ import java.time.Instant
  * Verifica y consume el magic link de propósito `RESETEO` (aislamiento de propósito, un solo uso, caducidad 15 min,
  * token timing-safe), exige que la cuenta esté `ACTIVO`, valida la nueva contraseña ([PasswordPolicy]), fija el hash,
  * registra el histórico y **invalida todas las sesiones activas del usuario** ([SessionRevoker], D8: una sesión robada
- * no sobrevive al reseteo). Deja asiento de auditoría `PASSWORD_CAMBIADA` y devuelve el [Principal] que la capa api
- * guardará en la sesión (auto-login). Todo en una transacción.
+ * no sobrevive al reseteo). Deja asiento de auditoría `PASSWORD_CAMBIADA` y devuelve la [StartedSession] con la que
+ * la capa api inicia la sesión (auto-login). Todo en una transacción.
  *
  * Funciona también para un usuario solo-magic-link que aún no tenga contraseña: fija su primera
  * ([com.runcriticon.identidad.domain.user.User.changePassword] solo exige estado `ACTIVO`, no un hash previo).
@@ -54,7 +54,7 @@ class ConsumePasswordResetCommand(
     fun execute(
         rawToken: String,
         newPassword: String,
-    ): Either<IdentidadError, Principal> =
+    ): Either<IdentidadError, StartedSession> =
         either {
             ensure(rawToken.isNotBlank()) { IdentidadError.InvalidInput("token", "required") }
             val tokenHash = tokenHasher.hash(RawToken(rawToken))
@@ -87,6 +87,6 @@ class ConsumePasswordResetCommand(
                 ),
             )
 
-            Principal(userId = updated.id.value, clubId = updated.clubId.value, role = updated.role)
+            StartedSession.of(updated)
         }
 }

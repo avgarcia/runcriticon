@@ -71,7 +71,7 @@ class ConsumeMagicLinkTest :
             val mlSlot = slot<MagicLink>()
             every { magicLinkRepository.save(capture(mlSlot)) } returns Unit
 
-            val principal = useCase.execute(rawToken).shouldBeRight()
+            val principal = useCase.execute(rawToken).shouldBeRight().principal
 
             principal.userId shouldBe userId.value
             principal.role shouldBe Role.ENTRENADOR

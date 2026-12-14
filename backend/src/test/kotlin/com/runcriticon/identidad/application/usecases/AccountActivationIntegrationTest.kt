@@ -110,6 +110,7 @@ class AccountActivationIntegrationTest {
                     ip,
                     agent,
                 ).shouldBeRight()
+                .principal
         principal.role shouldBe Role.ALUMNO
 
         val user = userRepository.findByEmail(clubId, Email.of("marta@club.test")).shouldNotBeNull()

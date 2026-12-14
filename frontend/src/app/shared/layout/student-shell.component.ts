@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { SessionService } from '../../core/session.service';
+import { initialsOf } from './initials';
 
 /**
  * Shell del alumno: appbar mínima —marca y avatar, sin navegación lateral—, mobile-first
@@ -74,12 +75,11 @@ export class StudentShellComponent {
 
   readonly session = this.sessionService.session;
 
-  /** Inicial del rol como avatar provisional (no hay nombre en el principal en H0). */
-  readonly initials = computed(() => this.session()?.role.charAt(0).toUpperCase() ?? '·');
+  readonly initials = computed(() => initialsOf(this.session()?.nombre));
 
   readonly sessionAriaLabel = computed(() => {
-    const role = this.session()?.role ?? '';
-    return $localize`Sesión de ${role}:role:`;
+    const name = this.session()?.nombre ?? '';
+    return $localize`Sesión de ${name}:name:`;
   });
 
   close(): void {

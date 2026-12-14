@@ -72,7 +72,7 @@ describe('rutas raíz', () => {
   });
 
   it('la raíz sí pasa por el authGuard', async () => {
-    session.set({ userId: 'u-1', clubId: 'c-1', role: 'ADMIN' });
+    session.set({ userId: 'u-1', clubId: 'c-1', role: 'ADMIN', nombre: 'Laura Gómez' });
     sessionMock.loadCurrent.mockReturnValue(of(session()));
 
     const harness = await RouterTestingHarness.create();
@@ -82,7 +82,7 @@ describe('rutas raíz', () => {
   });
 
   it('/coaches exige sesión de admin', async () => {
-    session.set({ userId: 'u-1', clubId: 'c-1', role: 'ADMIN' });
+    session.set({ userId: 'u-1', clubId: 'c-1', role: 'ADMIN', nombre: 'Laura Gómez' });
     sessionMock.loadCurrent.mockReturnValue(of(session()));
 
     const harness = await RouterTestingHarness.create();
@@ -92,7 +92,7 @@ describe('rutas raíz', () => {
   });
 
   it('un ALUMNO que entra en la raíz aterriza en /mi-plan', async () => {
-    session.set({ userId: 'u-1', clubId: 'c-1', role: 'ALUMNO' });
+    session.set({ userId: 'u-1', clubId: 'c-1', role: 'ALUMNO', nombre: 'Laura Gómez' });
     sessionMock.loadCurrent.mockReturnValue(of(session()));
 
     const harness = await RouterTestingHarness.create();
@@ -102,7 +102,7 @@ describe('rutas raíz', () => {
   });
 
   it('un ADMIN que entra en la raíz sigue viendo Home, no /mi-plan', async () => {
-    session.set({ userId: 'u-1', clubId: 'c-1', role: 'ADMIN' });
+    session.set({ userId: 'u-1', clubId: 'c-1', role: 'ADMIN', nombre: 'Laura Gómez' });
     sessionMock.loadCurrent.mockReturnValue(of(session()));
 
     const harness = await RouterTestingHarness.create();
@@ -112,7 +112,7 @@ describe('rutas raíz', () => {
   });
 
   it('/mi-plan lo ve un ALUMNO', async () => {
-    session.set({ userId: 'u-1', clubId: 'c-1', role: 'ALUMNO' });
+    session.set({ userId: 'u-1', clubId: 'c-1', role: 'ALUMNO', nombre: 'Laura Gómez' });
     sessionMock.loadCurrent.mockReturnValue(of(session()));
 
     const harness = await RouterTestingHarness.create();
@@ -122,7 +122,7 @@ describe('rutas raíz', () => {
   });
 
   it('/mi-plan redirige a un ENTRENADOR fuera de la pantalla del alumno', async () => {
-    session.set({ userId: 'u-1', clubId: 'c-1', role: 'ENTRENADOR' });
+    session.set({ userId: 'u-1', clubId: 'c-1', role: 'ENTRENADOR', nombre: 'Laura Gómez' });
     sessionMock.loadCurrent.mockReturnValue(of(session()));
 
     const harness = await RouterTestingHarness.create();

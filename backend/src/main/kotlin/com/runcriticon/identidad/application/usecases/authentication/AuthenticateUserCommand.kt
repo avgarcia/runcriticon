@@ -6,11 +6,11 @@ import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import com.runcriticon.identidad.application.ports.outbound.persistence.UserRepository
 import com.runcriticon.identidad.application.ports.outbound.security.PasswordHasher
+import com.runcriticon.identidad.application.usecases.session.StartedSession
 import com.runcriticon.identidad.domain.errors.IdentidadError
 import com.runcriticon.identidad.domain.user.Email
 import com.runcriticon.shared.application.annotations.ApplicationService
 import com.runcriticon.shared.autorizacion.annotations.NoAuthRequired
-import com.runcriticon.shared.autorizacion.model.Principal
 import com.runcriticon.shared.tenancy.ClubId
 import java.time.Instant
 
@@ -54,7 +54,7 @@ class AuthenticateUserCommand(
                 LoginOutcome.PasswordExpired
             } else {
                 LoginOutcome.Authenticated(
-                    Principal(userId = user.id.value, clubId = user.clubId.value, role = user.role),
+                    StartedSession.of(user),
                 )
             }
         }

@@ -95,9 +95,10 @@ class AuthenticateUserTest :
                     .execute(club, "alumno@club.local", "correcta")
                     .shouldBeRight()
                     .shouldBeInstanceOf<LoginOutcome.Authenticated>()
-            outcome.principal.userId shouldBe expected.id.value
-            outcome.principal.clubId shouldBe club.value
-            outcome.principal.role shouldBe Role.ALUMNO
+            outcome.session.principal.userId shouldBe expected.id.value
+            outcome.session.principal.clubId shouldBe club.value
+            outcome.session.principal.role shouldBe Role.ALUMNO
+            outcome.session.name shouldBe expected.name
         }
 
         test("contraseña caducada (>90 días) devuelve PasswordExpired sin Principal") {
