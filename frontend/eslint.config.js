@@ -69,6 +69,9 @@ module.exports = tseslint.config(
             'data-slot',
             'aria-live',
             'aria-hidden',
+            // Llevan IDs de elementos o de test, no texto visible: como `id`.
+            'aria-labelledby',
+            'data-testid',
             'content',
             'rel',
           ],

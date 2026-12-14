@@ -66,6 +66,14 @@ export const routes: Routes = [
           import('./features/identidad/pages/home.component').then((m) => m.HomeComponent),
       },
       {
+        // Inicio del ADMIN: `landingGuard` le redirige aquí desde `/`. Segmento propio y no un
+        // segundo `path: ''` por el mismo motivo que las rutas del alumno.
+        path: 'inicio',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/club/pages/admin-home.component').then((m) => m.AdminHomeComponent),
+      },
+      {
         path: 'coaches',
         canActivate: [adminGuard],
         loadComponent: () =>
