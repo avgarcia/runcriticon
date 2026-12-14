@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inicio del admin · Runcriticon</title>
+<style>
+  :root {
+    --primary:            #1a3e72;
+    --primary-hover:      #14305a;
+    --on-primary:         #ffffff;
+    --primary-container:  #d2deef;
+    --primary-soft:       #eaf0f8;
+    --surface:            #fbfdfb;
+    --surface-container:  #eef2ef;
+    --surface-card:       #ffffff;
+    --on-surface:         #191c1b;
+    --on-surface-variant: #5b615e;
+    --outline:            #d6dbd8;
+    --outline-soft:       #e7eae8;
+
+    /* Mismos tonos que salud-del-club.html y panel-alertas-entrenador.html. */
+    --danger-bg:   #fcebea;
+    --danger-ink:  #c43935;
+    --warn-bg:     #fef9ec;
+    --warn-text:   #8a5800;
+    --warn-line:   #f0d999;
+    --success-bg:  #e8f5ec;
+    --success-ink: #1e7a3c;
+    --success-line:#bfe3cb;
+
+    --radius-card: 16px;
+    --radius-sm:   10px;
+    --shadow-1: 0 1px 2px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08);
+    --font: 'Roboto', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--surface); color: var(--on-surface); -webkit-font-smoothing: antialiased; line-height: 1.45; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ---- Barra superior: identidad visible en todas las pantallas del admin ---- */
+  .appbar {
+    height: 64px; background: var(--surface-card);
+    border-bottom: 1px solid var(--outline-soft);
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 24px; position: sticky; top: 0; z-index: 10;
+  }
+  .brand { font-size: 20px; font-weight: 700; letter-spacing: -.2px; color: var(--primary); }
+  .brand::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; background: var(--primary); vertical-align: baseline; }
+  .appbar-spacer { flex: 1; }
+  .appbar-club { font-size: 13px; color: var(--on-surface-variant); padding-right: 16px; border-right: 1px solid var(--outline-soft); }
+  .appbar-user { display: flex; align-items: center; gap: 10px; }
+  .user-text { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+  .user-name { font-size: 14px; font-weight: 600; }
+  .user-role { font-size: 11.5px; color: var(--on-surface-variant); }
+  .role-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--primary-soft); color: var(--primary);
+    border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600;
+  }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--primary-container); color: var(--primary-hover); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+  .btn-ghost { background: transparent; border: none; font-family: var(--font); font-size: 13px; color: var(--on-surface-variant); padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: var(--surface-container); }
+
+  /* ---- Layout con navegación lateral (igual que el shell real) ---- */
+  .layout { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 240px 1fr; gap: 28px; padding: 24px 24px 56px; }
+  .nav { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; }
+  .nav-section { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--on-surface-variant); padding: 14px 12px 6px; }
+  .nav a { padding: 8px 12px; border-radius: 8px; font-size: 14px; }
+  .nav a:hover { background: var(--surface-container); }
+  .nav a.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+
+  /* ---- Bienvenida ---- */
+  .welcome { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .welcome-title { font-size: 26px; font-weight: 600; letter-spacing: -.4px; }
+  .welcome-sub { margin-top: 4px; font-size: 14px; color: var(--on-surface-variant); }
+  .welcome-sub strong { color: var(--on-surface); font-weight: 600; }
+  .scope-note { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .scope-pill { font-size: 12px; background: var(--surface-container); color: var(--on-surface-variant); border-radius: 999px; padding: 3px 10px; }
+
+  /* ---- KPIs ---- */
+  .kpis { margin-top: 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .kpi {
+    background: var(--surface-card); border: 1px solid var(--outline-soft);
+    border-radius: var(--radius-card); box-shadow: var(--shadow-1);
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .kpi:hover { border-color: var(--outline); }
+  .kpi-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--on-surface-variant); }
+  .kpi-value { font-size: 30px; font-weight: 600; letter-spacing: -.6px; margin-top: 4px; }
+  .kpi-detail { font-size: 13px; color: var(--on-surface-variant); }
+  .kpi-detail.warn { color: var(--warn-text); font-weight: 600; }
+  .kpi-detail.danger { color: var(--danger-ink); font-weight: 600; }
+
+  /* ---- Tarjetas de sección ---- */
+  .grid-2 { margin-top: 20px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: start; }
+  .card {
+    background: var(--surface-card); border: 1px solid var(--outline-soft);
+    border-radius: var(--radius-card); box-shadow: var(--shadow-1); overflow: hidden;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; }
+  .card-title { font-size: 15px; font-weight: 600; }
+  .card-link { font-size: 13px; color: var(--primary); font-weight: 600; }
+  .card-link:hover { text-decoration: underline; }
+  .count-badge { display: inline-flex; min-width: 22px; justify-content: center; margin-left: 6px; background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-line); border-radius: 999px; font-size: 12px; font-weight: 700; padding: 0 7px; }
+
+  /* Necesitan tu atención */
+  .attention-list { list-style: none; }
+  .attention-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--outline-soft); font-size: 14px; }
+  .att-icon { width: 30px; height: 30px; flex: none; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .att-icon.danger { background: var(--danger-bg); color: var(--danger-ink); }
+  .att-icon.warn { background: var(--warn-bg); color: var(--warn-text); }
+  .att-icon.info { background: var(--primary-soft); color: var(--primary); }
+  .att-text { flex: 1; }
+  .att-text small { display: block; font-size: 12.5px; color: var(--on-surface-variant); }
+  .att-cta { font-size: 13px; font-weight: 600; color: var(--primary); white-space: nowrap; }
+  .att-cta:hover { text-decoration: underline; }
+
+  /* Actividad por grupo (resumen de Salud del club) */
+  .mini-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .mini-table th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; font-weight: 700; color: var(--on-surface-variant); background: var(--surface-container); padding: 8px 20px; }
+  .mini-table td { padding: 10px 20px; border-top: 1px solid var(--outline-soft); }
+  .mini-table td.muted { color: var(--on-surface-variant); }
+  .mini-table td.name { font-weight: 600; }
+
+  /* Accesos rápidos */
+  .quick { margin-top: 20px; }
+  .quick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 0 20px 18px; }
+  .quick-btn {
+    display: flex; flex-direction: column; gap: 2px;
+    border: 1px solid var(--outline-soft); border-radius: var(--radius-sm);
+    padding: 12px 14px; font-size: 14px; font-weight: 600; background: var(--surface);
+  }
+  .quick-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+  .quick-btn small { font-size: 12.5px; font-weight: 400; color: var(--on-surface-variant); }
+
+  /* ---- Galería de estados ---- */
+  .states-gallery { margin-top: 56px; border-top: 1px solid var(--outline-soft); padding-top: 28px; }
+  .states-gallery-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--on-surface-variant); margin-bottom: 18px; }
+  .state-block { margin-bottom: 24px; }
+  .state-block-label { font-size: 12px; font-weight: 600; color: var(--on-surface-variant); margin-bottom: 8px; }
+
+  .all-good { display: flex; align-items: center; gap: 10px; padding: 16px 20px; background: var(--success-bg); border: 1px solid var(--success-line); color: var(--success-ink); border-radius: var(--radius-card); font-size: 14px; font-weight: 500; }
+
+  .empty-state { text-align: center; padding: 40px 24px; color: var(--on-surface-variant); background: var(--surface-container); border-radius: var(--radius-card); }
+  .empty-state .empty-title { font-size: 15px; font-weight: 600; color: var(--on-surface); margin-bottom: 4px; }
+  .empty-state .btn-primary { margin-top: 14px; }
+  .btn-primary { display: inline-block; background: var(--primary); color: var(--on-primary); border: none; border-radius: 8px; padding: 9px 16px; font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer; }
+
+  .sk-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .sk-card { background: var(--surface-card); border: 1px solid var(--outline-soft); border-radius: var(--radius-card); padding: 16px 18px; }
+  .sk { background: var(--outline-soft); border-radius: 6px; height: 12px; margin-bottom: 10px; }
+  .sk.big { height: 26px; width: 40%; }
+  .sk.w60 { width: 60%; }
+
+  .error-banner { display: flex; align-items: center; gap: 10px; background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-text); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; }
+  .error-banner .retry { margin-left: auto; background: transparent; border: none; color: var(--warn-text); font-weight: 700; text-decoration: underline; cursor: pointer; font-family: var(--font); font-size: 13px; }
+
+  .appbar.demo { position: static; border: 1px solid var(--outline-soft); border-radius: var(--radius-sm); }
+
+  @media (max-width: 1024px) {
+    .layout { grid-template-columns: 1fr; }
+    .nav { flex-direction: row; overflow-x: auto; padding-top: 0; }
+    .nav-section { display: none; }
+    .nav a { white-space: nowrap; }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    .kpis, .quick-grid, .sk-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .appbar-club, .user-text { display: none; }
+  }
+</style>
+</head>
+<body>
+
+  <!--
+    Barra superior: el nombre y el rol en texto sustituyen al avatar con la inicial del rol que
+    pinta hoy el shell. Necesita que la sesión devuelva el nombre de la persona (ver nota final).
+  -->
+  <header class="appbar">
+    <span class="brand">Runcriticon</span>
+    <span class="appbar-spacer"></span>
+    <span class="appbar-club">Club Atletismo Pinares</span>
+    <span class="appbar-user" aria-label="Sesión de Laura Gómez, administración del club">
+      <span class="user-text">
+        <span class="user-name">Laura Gómez</span>
+        <span class="user-role">Administración del club</span>
+      </span>
+      <span class="avatar" aria-hidden="true">LG</span>
+    </span>
+    <button class="btn-ghost">Cerrar sesión</button>
+  </header>
+
+  <div class="layout">
+
+    <nav class="nav" aria-label="Principal">
+      <a class="active" href="#" aria-current="page">Inicio</a>
+      <div class="nav-section">Administración</div>
+      <a href="#">Salud del club</a>
+      <a href="#">Entrenadores</a>
+      <a href="#">Alumnos</a>
+      <a href="#">Grupos</a>
+      <a href="#">Carga de entrenadores</a>
+      <a href="#">Taxonomía</a>
+      <a href="#">Ajustes del club</a>
+    </nav>
+
+    <main>
+
+      <!-- ============ Estado principal: club en marcha ============ -->
+
+      <section class="welcome" aria-labelledby="welcome-title">
+        <div>
+          <h1 id="welcome-title" class="welcome-title">Hola, Laura</h1>
+          <p class="welcome-sub">
+            Estás gestionando <strong>Club Atletismo Pinares</strong> con permisos de
+            <span class="role-chip">Administración</span>
+          </p>
+          <div class="scope-note" aria-label="Qué puedes hacer con este rol">
+            <span class="scope-pill">Invitar y dar de baja entrenadores</span>
+            <span class="scope-pill">Gestionar alumnos y grupos</span>
+            <span class="scope-pill">Editar la taxonomía</span>
+            <span class="scope-pill">Ajustes del club</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="kpis" aria-label="Resumen del club">
+        <a class="kpi" href="#">
+          <span class="kpi-label">Entrenadores</span>
+          <span class="kpi-value">5</span>
+          <span class="kpi-detail warn">1 invitación sin aceptar</span>
+        </a>
+        <a class="kpi" href="#">
+          <span class="kpi-label">Alumnos</span>
+          <span class="kpi-value">78</span>
+          <span class="kpi-detail warn">6 sin activar la cuenta</span>
+        </a>
+        <a class="kpi" href="#">
+          <span class="kpi-label">Grupos</span>
+          <span class="kpi-value">12</span>
+          <span class="kpi-detail danger">2 sin entrenador</span>
+        </a>
+        <a class="kpi" href="#">
+          <span class="kpi-label">Próxima carrera</span>
+          <span class="kpi-value" style="font-size:20px; margin-top:10px;">Medio Maratón Castellón</span>
+          <span class="kpi-detail">24 ene · 21K · faltan 41 días</span>
+        </a>
+      </section>
+
+      <div class="grid-2">
+
+        <section class="card" aria-labelledby="att-title">
+          <div class="card-head">
+            <h2 id="att-title" class="card-title">Necesitan tu atención <span class="count-badge">4</span></h2>
+          </div>
+          <ul class="attention-list">
+            <li class="attention-item">
+              <span class="att-icon danger" aria-hidden="true">⚠</span>
+              <span class="att-text">2 grupos sin entrenador
+                <small>Trail finde · Maratón Valencia iniciación</small></span>
+              <a class="att-cta" href="#">Asignar</a>
+            </li>
+            <li class="attention-item">
+              <span class="att-icon warn" aria-hidden="true">✉</span>
+              <span class="att-text">1 entrenador no ha aceptado la invitación
+                <small>Pablo Martín · enviada hace 9 días</small></span>
+              <a class="att-cta" href="#">Reenviar</a>
+            </li>
+            <li class="attention-item">
+              <span class="att-icon info" aria-hidden="true">⇄</span>
+              <span class="att-text">2 sugerencias de fusión de grupos
+                <small>Grupos muy pequeños o con alumnos casi iguales</small></span>
+              <a class="att-cta" href="#">Revisar</a>
+            </li>
+            <li class="attention-item">
+              <span class="att-icon warn" aria-hidden="true">⏳</span>
+              <span class="att-text">1 baja en periodo de gracia
+                <small>Sergio Lara · se elimina el 10 ene</small></span>
+              <a class="att-cta" href="#">Ver</a>
+            </li>
+          </ul>
+        </section>
+
+        <section class="card" aria-labelledby="act-title">
+          <div class="card-head">
+            <h2 id="act-title" class="card-title">Actividad de los grupos</h2>
+            <a class="card-link" href="#">Ver salud del club →</a>
+          </div>
+          <table class="mini-table">
+            <caption style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">
+              Grupos con menos actividad reciente
+            </caption>
+            <thead>
+              <tr><th scope="col">Grupo</th><th scope="col">Última actividad</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="name">Maratón Valencia iniciación</td><td class="muted">Sin actividad</td></tr>
+              <tr><td class="name">Iniciación CACO</td><td class="muted">Sin actividad</td></tr>
+              <tr><td class="name">Trail finde</td><td>hace 3 días</td></tr>
+              <tr><td class="name">Maratón Valencia avanzado</td><td>hace 2 horas</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+      </div>
+
+      <section class="card quick" aria-labelledby="quick-title">
+        <div class="card-head">
+          <h2 id="quick-title" class="card-title">Accesos rápidos</h2>
+        </div>
+        <div class="quick-grid">
+          <a class="quick-btn" href="#">Invitar entrenador<small>Recibe un enlace por email</small></a>
+          <a class="quick-btn" href="#">Dar de alta alumnos<small>Uno a uno o en bloque</small></a>
+          <a class="quick-btn" href="#">Crear grupo<small>Por tags de los alumnos</small></a>
+          <a class="quick-btn" href="#">Editar taxonomía<small>Tags y carreras del club</small></a>
+        </div>
+      </section>
+
+      <!-- ============ Galería de referencia: otros estados ============ -->
+      <!-- No forma parte del recorrido normal: referencia visual para quien construya el componente. -->
+
+      <div class="states-gallery">
+        <div class="states-gallery-title">Otros estados de la pantalla (referencia)</div>
+
+        <div class="state-block">
+          <div class="state-block-label">Nada pendiente (sustituye a la lista de «Necesitan tu atención»)</div>
+          <div class="all-good"><span aria-hidden="true">✓</span> Todo en orden: no hay nada pendiente en el club.</div>
+        </div>
+
+        <div class="state-block">
+          <div class="state-block-label">Club recién creado (sin entrenadores, alumnos ni grupos)</div>
+          <div class="empty-state">
+            <div class="empty-title">Tu club está listo para empezar</div>
+            <div>Invita a tus entrenadores y da de alta a tus alumnos; después podrás crear los grupos.</div>
+            <button class="btn-primary">Invitar al primer entrenador</button>
+          </div>
+        </div>
+
+        <div class="state-block">
+          <div class="state-block-label">Cargando (skeleton por sección; cada bloque carga por separado)</div>
+          <div class="sk-row">
+            <div class="sk-card"><div class="sk w60"></div><div class="sk big"></div><div class="sk"></div></div>
+            <div class="sk-card"><div class="sk w60"></div><div class="sk big"></div><div class="sk"></div></div>
+            <div class="sk-card"><div class="sk w60"></div><div class="sk big"></div><div class="sk"></div></div>
+            <div class="sk-card"><div class="sk w60"></div><div class="sk big"></div><div class="sk"></div></div>
+          </div>
+        </div>
+
+        <div class="state-block">
+          <div class="state-block-label">Error en un bloque (los demás siguen visibles)</div>
+          <div class="error-banner">
+            <span aria-hidden="true">⚠</span>
+            <span>No pudimos cargar los alumnos del club.</span>
+            <button class="retry">Reintentar</button>
+          </div>
+        </div>
+
+        <div class="state-block">
+          <div class="state-block-label">Barra superior mientras la sesión no traiga el nombre (solo cambio de frontend)</div>
+          <header class="appbar demo">
+            <span class="brand">Runcriticon</span>
+            <span class="appbar-spacer"></span>
+            <span class="appbar-club">Club Atletismo Pinares</span>
+            <span class="appbar-user">
+              <span class="role-chip">Administración</span>
+              <span class="avatar" aria-hidden="true">A</span>
+            </span>
+            <button class="btn-ghost">Cerrar sesión</button>
+          </header>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!--
+    Sustituye al placeholder «¡Estás dentro!» de H0 como pantalla de inicio del ADMIN
+    (el ENTRENADOR conserva la suya). Recoge del wireframe 09 la parte que la API ya puede
+    alimentar; lo demás queda en «Salud del club» o fuera.
+
+    De dónde sale cada bloque:
+    - Barra superior y saludo: nombre y email de la persona. HOY NO EXISTEN en `GET /sesion/actual`
+      (solo userId, clubId y rol): hace falta añadirlos al contrato (cambio aditivo). Hasta
+      entonces, variante de la galería: chip de rol + inicial, y saludo sin nombre («Hola»).
+    - Nombre del club: `GET /club`.
+    - Pills de alcance: derivadas de `GET /me/permissions`, no fijas en el HTML.
+    - KPI Entrenadores: `GET /entrenadores` (estado INVITADO / ACTIVO / DESACTIVADO / BAJA).
+    - KPI Alumnos: `GET /alumnos` (estado INVITADO / ACTIVO).
+    - KPI Grupos y «sin entrenador»: `GET /grupos` con sus entrenadores asignados (mismo dato que la columna
+      «Entrenador» de Salud del club).
+    - KPI Próxima carrera: valores del eje RACE de `GET /taxonomia` con fecha futura.
+    - Necesitan tu atención: invitaciones sin aceptar (entrenadores y alumnos), grupos sin
+      entrenador, `GET /grupos/sugerencias-fusion`, cuentas en estado BAJA (gracia de 30 días).
+    - Actividad de los grupos: `GET /salud-del-club/actividad`, los 4 con actividad más antigua.
+
+    Fuera de esta maqueta, aunque los pida el wireframe 09: alumnos activos y cumplimiento medio
+    (no hay agregado de reportes para el admin), comparativa con el periodo anterior, selector de
+    periodo y gráfico de tendencia. Tampoco «último acceso» del admin: no se registra y no compensa
+    abrirlo solo para esto.
+  -->
+
+</body>
+</html>
