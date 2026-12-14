@@ -3276,9 +3276,14 @@ components:
 
     SessionResponse:
       type: object
-      description: Sesión iniciada; nunca incluye datos sensibles ni el hash de la contraseña
-      required: [userId, clubId, role]
+      description: |
+        Sesión iniciada; nunca incluye datos sensibles ni el hash de la contraseña. Lleva el nombre de
+        la persona para que la interfaz muestre quién está dentro; se lee del usuario en cada
+        respuesta, no se guarda en la sesión.
+      required: [userId, clubId, role, nombre]
       properties:
+        nombre:
+          $ref: '#/components/schemas/Nombre'
         userId:
           type: string
           format: uuid

@@ -21,22 +21,42 @@ const PERMISOS_ADMIN = {
 };
 
 const ENTRENADORES = [
-  { id: 'e-1', nombre: 'Carlos Ruiz', email: 'carlos@club.test', estado: 'ACTIVO', grupos: [], totalAlumnos: 0 },
-  { id: 'e-2', nombre: 'Marta López', email: 'marta@club.test', estado: 'INVITADO', grupos: [], totalAlumnos: 0 },
+  {
+    id: 'e-1',
+    nombre: 'Carlos Ruiz',
+    email: 'carlos@club.test',
+    estado: 'ACTIVO',
+    grupos: [],
+    totalAlumnos: 0,
+  },
+  {
+    id: 'e-2',
+    nombre: 'Marta López',
+    email: 'marta@club.test',
+    estado: 'INVITADO',
+    grupos: [],
+    totalAlumnos: 0,
+  },
 ];
 
 async function mockApi(
   page: Page,
-  opciones: { role?: string; permisos?: Record<string, string[]>; entrenadores?: typeof ENTRENADORES } = {},
+  opciones: {
+    role?: string;
+    permisos?: Record<string, string[]>;
+    entrenadores?: typeof ENTRENADORES;
+  } = {},
 ): Promise<void> {
   const { role = 'ADMIN', permisos = PERMISOS_ADMIN, entrenadores = ENTRENADORES } = opciones;
 
   await page.route('**/api/sesion/actual', (route) =>
-    route.fulfill({ json: { userId: 'u-1', clubId: CLUB.id, role } }),
+    route.fulfill({ json: { userId: 'u-1', clubId: CLUB.id, role, nombre: 'Laura Gómez' } }),
   );
   await page.route('**/api/me/permissions', (route) => route.fulfill({ json: permisos }));
   await page.route('**/api/club', (route) => route.fulfill({ json: CLUB }));
-  await page.route('**/api/entrenadores/resumen', (route) => route.fulfill({ json: { entrenadores } }));
+  await page.route('**/api/entrenadores/resumen', (route) =>
+    route.fulfill({ json: { entrenadores } }),
+  );
 }
 
 test.describe('Carga de entrenadores', () => {
@@ -49,7 +69,9 @@ test.describe('Carga de entrenadores', () => {
     await expect(page.getByRole('heading', { name: 'Marta López' })).toBeVisible();
   });
 
-  test('sin asignación entrenador-grupo todos muestran el distintivo de sin grupos', async ({ page }) => {
+  test('sin asignación entrenador-grupo todos muestran el distintivo de sin grupos', async ({
+    page,
+  }) => {
     await mockApi(page);
     await page.goto('/club/entrenadores');
 
@@ -78,7 +100,10 @@ test.describe('Carga de entrenadores', () => {
   test('el entrenador no ve la entrada de Carga de entrenadores y la URL directa lo devuelve al inicio', async ({
     page,
   }) => {
-    await mockApi(page, { role: 'ENTRENADOR', permisos: { STUDENT: ['LIST'], GROUP: ['LIST', 'UPDATE'] } });
+    await mockApi(page, {
+      role: 'ENTRENADOR',
+      permisos: { STUDENT: ['LIST'], GROUP: ['LIST', 'UPDATE'] },
+    });
     await page.goto('/');
 
     await expect(page.getByRole('link', { name: 'Carga de entrenadores' })).toHaveCount(0);

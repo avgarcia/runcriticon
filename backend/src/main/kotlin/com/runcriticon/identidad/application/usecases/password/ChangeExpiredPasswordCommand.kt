@@ -9,6 +9,7 @@ import com.runcriticon.identidad.application.ports.outbound.observability.AuditT
 import com.runcriticon.identidad.application.ports.outbound.persistence.PasswordHistory
 import com.runcriticon.identidad.application.ports.outbound.persistence.UserRepository
 import com.runcriticon.identidad.application.ports.outbound.security.PasswordHasher
+import com.runcriticon.identidad.application.usecases.session.StartedSession
 import com.runcriticon.identidad.domain.audit.AuditEntry
 import com.runcriticon.identidad.domain.audit.AuditEventType
 import com.runcriticon.identidad.domain.errors.IdentidadError
@@ -16,7 +17,6 @@ import com.runcriticon.identidad.domain.user.Email
 import com.runcriticon.shared.application.annotations.ApplicationService
 import com.runcriticon.shared.autorizacion.SessionRevoker
 import com.runcriticon.shared.autorizacion.annotations.NoAuthRequired
-import com.runcriticon.shared.autorizacion.model.Principal
 import com.runcriticon.shared.tenancy.ClubId
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -31,7 +31,7 @@ import java.time.Instant
  * hash, reinicia el reloj de caducidad, registra el histórico y deja asiento de auditoría. Invalida todas las sesiones
  * activas del usuario ([SessionRevoker]: una sesión robada no sobrevive al cambio); el auto-login posterior de la capa
  * api crea la única sesión superviviente.
- * Devuelve el [Principal] para que la capa api inicie sesión (auto-login). Todo en una transacción.
+ * Devuelve la [StartedSession] para que la capa api inicie sesión (auto-login). Todo en una transacción.
  */
 @ApplicationService
 @NoAuthRequired("Cambio de contraseña caducada: revalida con la contraseña actual, no hay principal")
@@ -49,7 +49,7 @@ class ChangeExpiredPasswordCommand(
         emailRaw: String,
         currentPassword: String,
         newPassword: String,
-    ): Either<IdentidadError, Principal> =
+    ): Either<IdentidadError, StartedSession> =
         either {
             val user = userRepository.findByEmail(clubId, Email.of(emailRaw))
             ensureNotNull(user) { IdentidadError.InvalidCredentials }
@@ -79,6 +79,6 @@ class ChangeExpiredPasswordCommand(
                 ),
             )
 
-            Principal(userId = updated.id.value, clubId = updated.clubId.value, role = updated.role)
+            StartedSession.of(updated)
         }
 }

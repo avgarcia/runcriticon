@@ -129,6 +129,7 @@ class ActivateAccountTest :
                         clientIp,
                         userAgent,
                     ).shouldBeRight()
+                    .principal
 
             val saved = userSlot.captured
             saved.status shouldBe UserStatus.ACTIVO

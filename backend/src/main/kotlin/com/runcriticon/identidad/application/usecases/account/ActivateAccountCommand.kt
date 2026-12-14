@@ -17,6 +17,7 @@ import com.runcriticon.identidad.application.ports.outbound.persistence.UserRepo
 import com.runcriticon.identidad.application.ports.outbound.security.PasswordHasher
 import com.runcriticon.identidad.application.ports.outbound.security.TokenHasher
 import com.runcriticon.identidad.application.usecases.authentication.AuthenticateUserCommand
+import com.runcriticon.identidad.application.usecases.session.StartedSession
 import com.runcriticon.identidad.domain.audit.AuditEntry
 import com.runcriticon.identidad.domain.audit.AuditEventType
 import com.runcriticon.identidad.domain.consent.Consent
@@ -28,7 +29,6 @@ import com.runcriticon.identidad.domain.user.User
 import com.runcriticon.identidad.domain.user.UserStatus
 import com.runcriticon.shared.application.annotations.ApplicationService
 import com.runcriticon.shared.autorizacion.annotations.NoAuthRequired
-import com.runcriticon.shared.autorizacion.model.Principal
 import com.runcriticon.shared.autorizacion.model.Role
 import com.runcriticon.shared.events.IntegrationEvent
 import com.runcriticon.shared.observability.OpenTelemetryHelper
@@ -43,8 +43,9 @@ import java.time.Instant
  *
  * Verifica y consume la invitación, valida la contraseña ([PasswordPolicy]), fija el hash y pasa la cuenta a `ACTIVO`,
  * registra el histórico, deja asiento de auditoría y construye el domain event [UserActivated], que se traduce al
- * integration event de activación según el rol (`AlumnoActivado`/`EntrenadorActivado`). Devuelve el [Principal] que la
- * capa api guardará en la sesión (auto-login). Todo en una transacción (outbox de Spring Modulith).
+ * integration event de activación según el rol (`AlumnoActivado`/`EntrenadorActivado`). Devuelve la
+ * [StartedSession] con la que la capa api inicia la sesión (auto-login). Todo en una transacción (outbox de
+ * Spring Modulith).
  *
  * **Consentimiento de datos de salud (ADR-0014 D16)**: solo el ALUMNO es el interesado de los datos que
  * captura `seguimiento.reporte_sesion`, así que solo a él se le exige `consentGranted = true` para activar —
@@ -74,7 +75,7 @@ class ActivateAccountCommand(
         consentVersion: String?,
         clientIp: String,
         userAgent: String,
-    ): Either<IdentidadError, Principal> =
+    ): Either<IdentidadError, StartedSession> =
         either {
             ensure(rawToken.isNotBlank()) { IdentidadError.InvalidInput("token", "required") }
             val tokenHash = tokenHasher.hash(RawToken(rawToken))
@@ -121,7 +122,7 @@ class ActivateAccountCommand(
             publishActivated(activation)
             businessMetrics.accountActivated(activated.role)
 
-            Principal(userId = activated.id.value, clubId = activated.clubId.value, role = activated.role)
+            StartedSession.of(activated)
         }
 
     /** Solo se llama para el ALUMNO recién activado, con `consentGranted` ya verificado en la guarda de arriba. */

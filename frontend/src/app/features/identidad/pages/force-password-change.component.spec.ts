@@ -38,7 +38,7 @@ describe('ForcePasswordChangeComponent', () => {
       password: 'caducada12345',
     });
     sessionMock.changeExpiredPassword.mockReturnValue(
-      of({ userId: 'u', clubId: 'c', role: 'ENTRENADOR' }),
+      of({ userId: 'u', clubId: 'c', role: 'ENTRENADOR', nombre: 'Laura Gómez' }),
     );
     await createComponent();
 

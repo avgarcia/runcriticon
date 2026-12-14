@@ -19,7 +19,12 @@ describe('AppShellComponent', () => {
     nombre: 'Club Atletismo Pinares',
     slug: null,
   });
-  const session = signal<Session | null>({ userId: 'u-1', clubId: 'club-1', role: 'ADMIN' });
+  const session = signal<Session | null>({
+    userId: 'u-1',
+    clubId: 'club-1',
+    role: 'ADMIN',
+    nombre: 'Laura Gómez',
+  });
 
   const sessionMock = { session, close: jest.fn().mockReturnValue(of(undefined)) };
   const clubMock = { club, loadOnce: jest.fn(), reset: jest.fn() };
@@ -59,7 +64,7 @@ describe('AppShellComponent', () => {
     jest.clearAllMocks();
     TestBed.resetTestingModule();
     club.set({ id: 'club-1', nombre: 'Club Atletismo Pinares', slug: null });
-    session.set({ userId: 'u-1', clubId: 'club-1', role: 'ADMIN' });
+    session.set({ userId: 'u-1', clubId: 'club-1', role: 'ADMIN', nombre: 'Laura Gómez' });
     permissionsMock.can.mockReturnValue(true);
   });
 
@@ -83,6 +88,19 @@ describe('AppShellComponent', () => {
     await crear();
 
     expect(fixture.nativeElement.textContent).toContain('Club Atletismo Pinares');
+  });
+
+  it('identifica a la persona en la cabecera: nombre, rol legible e iniciales', async () => {
+    await crear();
+    const root: HTMLElement = fixture.nativeElement;
+
+    expect(root.textContent).toContain('Laura Gómez');
+    expect(root.textContent).toContain('Administración del club');
+    expect(root.textContent).not.toContain('ADMIN');
+    expect(root.textContent).toContain('LG');
+    expect(
+      root.querySelector('[aria-label="Sesión de Laura Gómez (Administración del club)"]'),
+    ).not.toBeNull();
   });
 
   it('omite el nombre del club si la ficha no existe', async () => {
@@ -143,7 +161,7 @@ describe('AppShellComponent', () => {
   });
 
   it('el entrenador no ve la entrada de Ajustes del club', async () => {
-    session.set({ userId: 'u-2', clubId: 'club-1', role: 'ENTRENADOR' });
+    session.set({ userId: 'u-2', clubId: 'club-1', role: 'ENTRENADOR', nombre: 'Laura Gómez' });
     permissionsMock.can.mockReturnValue(false);
     await crear();
 
@@ -151,7 +169,7 @@ describe('AppShellComponent', () => {
   });
 
   it('el entrenador con STUDENT:LIST ve Alumnos, pero no Entrenadores', async () => {
-    session.set({ userId: 'u-2', clubId: 'club-1', role: 'ENTRENADOR' });
+    session.set({ userId: 'u-2', clubId: 'club-1', role: 'ENTRENADOR', nombre: 'Laura Gómez' });
     permissionsMock.can.mockImplementation(
       (resource: string, action: string) => resource === 'STUDENT' && action === 'LIST',
     );
@@ -170,7 +188,7 @@ describe('AppShellComponent', () => {
   });
 
   it('el alumno no ve ninguna entrada de gestión', async () => {
-    session.set({ userId: 'u-3', clubId: 'club-1', role: 'ALUMNO' });
+    session.set({ userId: 'u-3', clubId: 'club-1', role: 'ALUMNO', nombre: 'Laura Gómez' });
     permissionsMock.can.mockReturnValue(false);
     await crear();
 

@@ -50,7 +50,7 @@ async function mockApi(
   await page.clock.setFixedTime(AHORA);
 
   await page.route('**/api/sesion/actual', (route) =>
-    route.fulfill({ json: { userId: 'u-1', clubId: CLUB.id, role } }),
+    route.fulfill({ json: { userId: 'u-1', clubId: CLUB.id, role, nombre: 'Laura Gómez' } }),
   );
   await page.route('**/api/me/permissions', (route) => route.fulfill({ json: permisos }));
   await page.route('**/api/club', (route) => route.fulfill({ json: CLUB }));

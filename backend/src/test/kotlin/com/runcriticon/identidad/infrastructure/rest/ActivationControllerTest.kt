@@ -5,6 +5,7 @@ import arrow.core.right
 import com.runcriticon.identidad.application.usecases.account.ActivateAccountCommand
 import com.runcriticon.identidad.application.usecases.invitation.InvitationDetails
 import com.runcriticon.identidad.application.usecases.invitation.ResolveInvitationQuery
+import com.runcriticon.identidad.application.usecases.session.StartedSession
 import com.runcriticon.identidad.domain.errors.IdentidadError
 import com.runcriticon.identidad.infrastructure.ratelimit.ClientIpResolver
 import com.runcriticon.shared.api.rest.ActivationRequest
@@ -45,13 +46,14 @@ class ActivationControllerTest :
                 clubId = UUID.fromString("00000000-0000-0000-0000-000000000002"),
                 role = Role.ALUMNO,
             )
+        val session = StartedSession(principal = principal, name = "Marta Pinares")
 
         beforeEach {
             clearMocks(activateAccount, sessionManager)
         }
 
         test("200 con ActivationResponse e inicia sesión cuando el caso de uso devuelve Right") {
-            every { activateAccount.execute(any(), any(), any(), any(), any(), any()) } returns principal.right()
+            every { activateAccount.execute(any(), any(), any(), any(), any(), any()) } returns session.right()
 
             val resp =
                 controller.activate(
@@ -62,6 +64,7 @@ class ActivationControllerTest :
 
             resp.statusCode shouldBe HttpStatus.OK
             (resp.body as ActivationResponse).userId shouldBe principal.userId
+            (resp.body as ActivationResponse).nombre shouldBe "Marta Pinares"
             verify { sessionManager.startSession(principal, request, response) }
         }
 

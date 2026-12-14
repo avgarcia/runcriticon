@@ -8,6 +8,7 @@ import com.runcriticon.identidad.application.ports.outbound.persistence.MagicLin
 import com.runcriticon.identidad.application.ports.outbound.persistence.UserRepository
 import com.runcriticon.identidad.application.ports.outbound.security.TokenHasher
 import com.runcriticon.identidad.application.usecases.account.ActivateAccountCommand
+import com.runcriticon.identidad.application.usecases.session.StartedSession
 import com.runcriticon.identidad.domain.audit.AuditEntry
 import com.runcriticon.identidad.domain.audit.AuditEventType
 import com.runcriticon.identidad.domain.errors.IdentidadError
@@ -15,7 +16,6 @@ import com.runcriticon.identidad.domain.invitation.RawToken
 import com.runcriticon.identidad.domain.magiclink.MagicLinkPurpose
 import com.runcriticon.shared.application.annotations.ApplicationService
 import com.runcriticon.shared.autorizacion.annotations.NoAuthRequired
-import com.runcriticon.shared.autorizacion.model.Principal
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
@@ -25,8 +25,8 @@ import java.time.Instant
  * marca [com.runcriticon.shared.autorizacion.annotations.NoAuthRequired].
  *
  * Verifica y consume el magic link (un solo uso, caducidad 15 min, token timing-safe), exige que la cuenta esté
- * `ACTIVO`, deja asiento de auditoría `MAGIC_LINK_USADO` y devuelve el [Principal] que la capa api guardará en la
- * sesión (auto-login). Todo en una transacción.
+ * `ACTIVO`, deja asiento de auditoría `MAGIC_LINK_USADO` y devuelve la [StartedSession] con la que la capa api
+ * inicia la sesión (auto-login). Todo en una transacción.
  */
 @ApplicationService
 @NoAuthRequired("Consumo de magic link: el usuario se autentica con el token del email (ADR-0003 D5)")
@@ -37,7 +37,7 @@ class ConsumeMagicLinkCommand(
     private val auditTrail: AuditTrail,
 ) {
     @Transactional
-    fun execute(rawToken: String): Either<IdentidadError, Principal> =
+    fun execute(rawToken: String): Either<IdentidadError, StartedSession> =
         either {
             ensure(rawToken.isNotBlank()) { IdentidadError.InvalidInput("token", "required") }
             val tokenHash = tokenHasher.hash(RawToken(rawToken))
@@ -61,6 +61,6 @@ class ConsumeMagicLinkCommand(
                 ),
             )
 
-            Principal(userId = user.id.value, clubId = user.clubId.value, role = user.role)
+            StartedSession.of(user)
         }
 }

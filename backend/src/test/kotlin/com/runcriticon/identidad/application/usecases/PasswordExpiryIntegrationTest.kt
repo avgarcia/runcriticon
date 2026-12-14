@@ -111,7 +111,7 @@ class PasswordExpiryIntegrationTest {
 
         // Cambio forzado con una contraseña nueva válida -> Principal (auto-login).
         val principal =
-            changeExpiredPassword.execute(clubId, "marta@club.test", oldPassword, newPassword).shouldBeRight()
+            changeExpiredPassword.execute(clubId, "marta@club.test", oldPassword, newPassword).shouldBeRight().principal
         principal.role shouldBe Role.ALUMNO
 
         // Tras el cambio: cuenta ACTIVO, ya no caducada, e histórico con dos entradas (activación + cambio).

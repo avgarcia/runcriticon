@@ -23,7 +23,7 @@ describe('SessionService', () => {
   });
 
   it('start delega en iniciarSesion del cliente generado y guarda la sesión', async () => {
-    const session = { userId: 'u-1', clubId: 'c-1', role: 'ADMIN' };
+    const session = { userId: 'u-1', clubId: 'c-1', role: 'ADMIN', nombre: 'Laura Gómez' };
     apiMock.iniciarSesion.mockResolvedValue(session);
 
     const result = await firstValueFrom(service.start('a@b.com', 'secreta'));
@@ -36,7 +36,12 @@ describe('SessionService', () => {
   });
 
   it('loadCurrent delega en consultarSesion', async () => {
-    apiMock.consultarSesion.mockResolvedValue({ userId: 'u-1', clubId: 'c-1', role: 'ALUMNO' });
+    apiMock.consultarSesion.mockResolvedValue({
+      userId: 'u-1',
+      clubId: 'c-1',
+      role: 'ALUMNO',
+      nombre: 'Laura Gómez',
+    });
 
     await firstValueFrom(service.loadCurrent());
 
@@ -52,7 +57,7 @@ describe('SessionService', () => {
   });
 
   it('changeExpiredPassword delega en cambiarContrasenaCaducada y guarda la sesión', async () => {
-    const session = { userId: 'u-2', clubId: 'c-1', role: 'ENTRENADOR' };
+    const session = { userId: 'u-2', clubId: 'c-1', role: 'ENTRENADOR', nombre: 'Laura Gómez' };
     apiMock.cambiarContrasenaCaducada.mockResolvedValue(session);
 
     const result = await firstValueFrom(
@@ -80,7 +85,7 @@ describe('SessionService', () => {
   });
 
   it('consumeMagicLink delega en consumirMagicLink y guarda la sesión', async () => {
-    const session = { userId: 'u-3', clubId: 'c-1', role: 'ALUMNO' };
+    const session = { userId: 'u-3', clubId: 'c-1', role: 'ALUMNO', nombre: 'Laura Gómez' };
     apiMock.consumirMagicLink.mockResolvedValue(session);
 
     const result = await firstValueFrom(service.consumeMagicLink('token-xyz'));

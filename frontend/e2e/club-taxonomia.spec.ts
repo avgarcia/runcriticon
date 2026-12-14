@@ -20,8 +20,7 @@ const PERMISOS_ADMIN = {
 };
 
 type Metadata =
-  | { tipo: 'EMPTY' }
-  | { tipo: 'RACE'; fecha: string; distancia: '5K' | '10K' | '21K' | '42K' };
+  { tipo: 'EMPTY' } | { tipo: 'RACE'; fecha: string; distancia: '5K' | '10K' | '21K' | '42K' };
 interface Valor {
   id: string;
   valor: string;
@@ -55,7 +54,12 @@ const taxonomiaInicial = (): { tags: Tag[] } => ({
       nombre: 'grupo-antiguo',
       tipo: 'SIMPLE',
       valores: [
-        { id: 'val-a', valor: 'grupo A', metadata: { tipo: 'EMPTY' }, archivadoEn: '2026-01-01T00:00:00Z' },
+        {
+          id: 'val-a',
+          valor: 'grupo A',
+          metadata: { tipo: 'EMPTY' },
+          archivadoEn: '2026-01-01T00:00:00Z',
+        },
       ],
       archivadoEn: '2026-01-01T00:00:00Z',
     },
@@ -77,7 +81,7 @@ async function mockApi(
   const taxonomia = taxonomiaInicial();
 
   await page.route('**/api/sesion/actual', (route) =>
-    route.fulfill({ json: { userId: 'u-1', clubId: CLUB.id, role } }),
+    route.fulfill({ json: { userId: 'u-1', clubId: CLUB.id, role, nombre: 'Laura Gómez' } }),
   );
   await page.route('**/api/me/permissions', (route) => route.fulfill({ json: permisos }));
   await page.route('**/api/club', (route) => route.fulfill({ json: CLUB }));
@@ -85,7 +89,10 @@ async function mockApi(
   await page.route('**/api/taxonomia', (route) => route.fulfill({ json: taxonomia }));
 
   await page.route('**/api/taxonomia/tags', (route) => {
-    const { nombre, tipo } = route.request().postDataJSON() as { nombre: string; tipo?: 'SIMPLE' | 'RACE' };
+    const { nombre, tipo } = route.request().postDataJSON() as {
+      nombre: string;
+      tipo?: 'SIMPLE' | 'RACE';
+    };
     const tag: Tag = { id: `tag-${nombre}`, nombre, tipo: tipo ?? 'SIMPLE', valores: [] };
     taxonomia.tags.push(tag);
     return route.fulfill({ status: 201, json: tag });
@@ -101,7 +108,10 @@ async function mockApi(
 
   await page.route('**/api/taxonomia/tags/*/valores', (route) => {
     const tagId = route.request().url().split('/tags/')[1].split('/')[0];
-    const { valor, metadata } = route.request().postDataJSON() as { valor: string; metadata?: Metadata };
+    const { valor, metadata } = route.request().postDataJSON() as {
+      valor: string;
+      metadata?: Metadata;
+    };
     const nuevo: Valor = { id: `val-${valor}`, valor, metadata: metadata ?? { tipo: 'EMPTY' } };
     taxonomia.tags.find((tag) => tag.id === tagId)?.valores.push(nuevo);
     return route.fulfill({ status: 201, json: nuevo });
@@ -168,7 +178,9 @@ test.describe('Editor de taxonomía', () => {
     expect(resultados.violations).toEqual([]);
   });
 
-  test('el diálogo de carrera no tiene violaciones de accesibilidad WCAG 2.1 AA', async ({ page }) => {
+  test('el diálogo de carrera no tiene violaciones de accesibilidad WCAG 2.1 AA', async ({
+    page,
+  }) => {
     await mockApi(page);
     await abrirEditor(page);
     await page.getByRole('button', { name: /objetivo/ }).click();
@@ -194,7 +206,9 @@ test.describe('Editor de taxonomía', () => {
 
     await expect(page.getByRole('heading', { name: 'categoría' })).toBeVisible();
     await expect(
-      page.getByRole('navigation', { name: 'Tags del club' }).getByRole('button', { name: /categoría/ }),
+      page
+        .getByRole('navigation', { name: 'Tags del club' })
+        .getByRole('button', { name: /categoría/ }),
     ).toBeVisible();
   });
 

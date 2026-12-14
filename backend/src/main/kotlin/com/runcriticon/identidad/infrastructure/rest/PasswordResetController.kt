@@ -4,11 +4,10 @@ import com.runcriticon.identidad.application.usecases.password.ConsumePasswordRe
 import com.runcriticon.identidad.application.usecases.password.RequestPasswordResetCommand
 import com.runcriticon.identidad.infrastructure.ratelimit.ClientIpResolver
 import com.runcriticon.identidad.infrastructure.rest.mappers.toErrorResponse
+import com.runcriticon.identidad.infrastructure.rest.mappers.toSessionResponse
 import com.runcriticon.shared.api.rest.PasswordResetConsumeRequest
 import com.runcriticon.shared.api.rest.PasswordResetRequest
-import com.runcriticon.shared.api.rest.SessionResponse
 import com.runcriticon.shared.autorizacion.annotations.NoAuthRequired
-import com.runcriticon.shared.autorizacion.model.Principal
 import com.runcriticon.shared.autorizacion.spring.SecuritySessionManager
 import com.runcriticon.shared.tenancy.ClubId
 import jakarta.servlet.http.HttpServletRequest
@@ -59,16 +58,9 @@ class PasswordResetController(
     ): ResponseEntity<*> =
         consumePasswordReset.execute(req.token, req.newPassword).fold(
             { error -> error.toErrorResponse() },
-            { principal ->
-                sessionManager.startSession(principal, request, response)
-                ResponseEntity.ok(principal.toSessionResponse())
+            { session ->
+                sessionManager.startSession(session.principal, request, response)
+                ResponseEntity.ok(session.toSessionResponse())
             },
         )
 }
-
-private fun Principal.toSessionResponse(): SessionResponse =
-    SessionResponse(
-        userId = userId,
-        clubId = clubId,
-        role = SessionResponse.Role.forValue(role.code),
-    )

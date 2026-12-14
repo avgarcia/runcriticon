@@ -40,9 +40,21 @@ const TAXONOMIA = {
 };
 
 const alumnosIniciales = () => [
-  { id: 'a-1', nombre: 'Ana Ruiz', email: 'ana@club.test', estado: 'ACTIVO', valores: ['val-medio', 'val-trail'] },
+  {
+    id: 'a-1',
+    nombre: 'Ana Ruiz',
+    email: 'ana@club.test',
+    estado: 'ACTIVO',
+    valores: ['val-medio', 'val-trail'],
+  },
   { id: 'a-2', nombre: 'Pedro Cordero', email: 'pedro@club.test', estado: 'INVITADO', valores: [] },
-  { id: 'a-3', nombre: 'Zoe Martín', email: 'zoe@club.test', estado: 'ACTIVO', valores: ['val-alto'] },
+  {
+    id: 'a-3',
+    nombre: 'Zoe Martín',
+    email: 'zoe@club.test',
+    estado: 'ACTIVO',
+    valores: ['val-alto'],
+  },
 ];
 
 async function mockApi(
@@ -53,7 +65,7 @@ async function mockApi(
   const alumnos = alumnosIniciales();
 
   await page.route('**/api/sesion/actual', (route) =>
-    route.fulfill({ json: { userId: 'u-1', clubId: CLUB.id, role } }),
+    route.fulfill({ json: { userId: 'u-1', clubId: CLUB.id, role, nombre: 'Laura Gómez' } }),
   );
   await page.route('**/api/me/permissions', (route) => route.fulfill({ json: permisos }));
   await page.route('**/api/club', (route) => route.fulfill({ json: CLUB }));
@@ -62,10 +74,21 @@ async function mockApi(
   await page.route('**/api/alumnos**', (route) => {
     if (route.request().method() === 'POST') {
       const body = route.request().postDataJSON() as { nombre: string; email: string };
-      alumnos.push({ id: `a-${alumnos.length + 1}`, nombre: body.nombre, email: body.email, estado: 'INVITADO', valores: [] });
+      alumnos.push({
+        id: `a-${alumnos.length + 1}`,
+        nombre: body.nombre,
+        email: body.email,
+        estado: 'INVITADO',
+        valores: [],
+      });
       route.fulfill({
         status: 201,
-        json: { id: `a-${alumnos.length}`, nombre: body.nombre, email: body.email, estado: 'INVITADO' },
+        json: {
+          id: `a-${alumnos.length}`,
+          nombre: body.nombre,
+          email: body.email,
+          estado: 'INVITADO',
+        },
       });
       return;
     }
@@ -80,7 +103,10 @@ async function mockApi(
   // Registrado después de '**/api/alumnos**': Playwright prueba las rutas en orden inverso de alta, así
   // que esta, más específica, intercepta el PUT de tags antes de caer en el handler general.
   await page.route('**/api/alumnos/*/tags', (route) => {
-    const id = route.request().url().match(/\/alumnos\/([^/]+)\/tags/)?.[1];
+    const id = route
+      .request()
+      .url()
+      .match(/\/alumnos\/([^/]+)\/tags/)?.[1];
     const body = route.request().postDataJSON() as { valores: string[] };
     const alumno = alumnos.find((a) => a.id === id);
     if (alumno) alumno.valores = body.valores;
@@ -130,7 +156,9 @@ test.describe('Alumnos del club', () => {
     await expect(page.getByText('Invitado')).toBeVisible();
   });
 
-  test('filtrar por un valor reduce la tabla y el chip lo restaura al quitarlo', async ({ page }) => {
+  test('filtrar por un valor reduce la tabla y el chip lo restaura al quitarlo', async ({
+    page,
+  }) => {
     await mockApi(page);
     await page.goto('/alumnos');
     await expect(page.getByText('3 alumnos')).toBeVisible();
@@ -141,7 +169,9 @@ test.describe('Alumnos del club', () => {
     await expect(nombreEnTabla(page, 'Ana Ruiz')).toBeVisible();
     await expect(nombreEnTabla(page, 'Zoe Martín')).not.toBeVisible();
     // El texto "nivel: medio" también aparece como tag de Ana en la tabla: se acota al grupo del chip.
-    await expect(page.getByRole('group', { name: 'Filtros activos' }).getByText('nivel: medio')).toBeVisible();
+    await expect(
+      page.getByRole('group', { name: 'Filtros activos' }).getByText('nivel: medio'),
+    ).toBeVisible();
 
     await page.getByRole('button', { name: 'Quitar filtro nivel: medio' }).click();
 
@@ -223,12 +253,16 @@ test.describe('Alumnos del club', () => {
 
     // Solo Ana tenía "nivel: medio"; Pedro y Zoe no lo tenían y no hacen fallar la operación.
     await expect(page.getByRole('dialog')).not.toBeVisible();
-    await expect(page.getByRole('row', { name: /Ana Ruiz/ }).getByText('nivel: medio')).not.toBeVisible();
+    await expect(
+      page.getByRole('row', { name: /Ana Ruiz/ }).getByText('nivel: medio'),
+    ).not.toBeVisible();
     await expect(nombreEnTabla(page, 'Pedro Cordero')).toBeVisible();
     await expect(nombreEnTabla(page, 'Zoe Martín')).toBeVisible();
   });
 
-  test('la casilla de cabecera selecciona solo los alumnos que el filtro deja ver', async ({ page }) => {
+  test('la casilla de cabecera selecciona solo los alumnos que el filtro deja ver', async ({
+    page,
+  }) => {
     await mockApi(page);
     await page.goto('/alumnos');
     await elegirFiltro(page, 'nivel', 'medio');
@@ -328,7 +362,11 @@ async function elegirTagsEnDialogo(page: Page, eje: string, valor: string): Prom
  * `getByRole('dialog')` para desambiguar, pero se hace igualmente para que el helper no dependa de que
  * el filtro de fondo nunca use esos mismos nombres.
  */
-async function elegirEjeYValorEnDialogoMasivo(page: Page, eje: string, valor: string): Promise<void> {
+async function elegirEjeYValorEnDialogoMasivo(
+  page: Page,
+  eje: string,
+  valor: string,
+): Promise<void> {
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('combobox', { name: 'Eje' }).click();
   await page.getByRole('option', { name: eje, exact: true }).click();

@@ -129,7 +129,7 @@ class PasswordResetIntegrationTest {
         requestPasswordReset.execute(clubId, "ana@club.test", "203.0.113.2").shouldBeRight()
         val rawToken = awaitResetFor("ana@club.test").rawToken.value
 
-        val principal = consumePasswordReset.execute(rawToken, newPassword).shouldBeRight()
+        val principal = consumePasswordReset.execute(rawToken, newPassword).shouldBeRight().principal
         principal.userId shouldBe userId
         principal.role shouldBe Role.ENTRENADOR
 

@@ -8,7 +8,12 @@ import { Session, SessionService } from '../../../core/session.service';
 describe('HomeComponent', () => {
   let fixture: ComponentFixture<HomeComponent>;
   const sessionMock = {
-    session: signal<Session | null>({ userId: 'u-1', clubId: 'c-1', role: 'ADMIN' }),
+    session: signal<Session | null>({
+      userId: 'u-1',
+      clubId: 'c-1',
+      role: 'ADMIN',
+      nombre: 'Laura Gómez',
+    }),
   };
 
   beforeEach(async () => {

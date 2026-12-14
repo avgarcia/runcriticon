@@ -34,7 +34,9 @@ describe('LoginComponent', () => {
   });
 
   it('con credenciales válidas inicia sesión y navega a la raíz', () => {
-    sessionMock.start.mockReturnValue(of({ userId: 'u', clubId: 'c', role: 'ADMIN' }));
+    sessionMock.start.mockReturnValue(
+      of({ userId: 'u', clubId: 'c', role: 'ADMIN', nombre: 'Laura Gómez' }),
+    );
     component.form.setValue({ email: 'admin@club.local', password: 'secreta12345' });
     component.submit();
     expect(sessionMock.start).toHaveBeenCalledWith('admin@club.local', 'secreta12345');
@@ -83,7 +85,9 @@ describe('LoginComponent', () => {
       .mockResolvedValue(true);
     returnUrlFixture.detectChanges();
 
-    sessionMock.start.mockReturnValue(of({ userId: 'u', clubId: 'c', role: 'ADMIN' }));
+    sessionMock.start.mockReturnValue(
+      of({ userId: 'u', clubId: 'c', role: 'ADMIN', nombre: 'Laura Gómez' }),
+    );
     returnUrlComponent.form.setValue({ email: 'admin@club.local', password: 'secreta12345' });
     returnUrlComponent.submit();
 

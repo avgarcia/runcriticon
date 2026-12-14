@@ -27,7 +27,7 @@ async function mockApi(
   const { role = 'ADMIN', permisos = PERMISOS_ADMIN, club = CLUB } = opciones;
 
   await page.route('**/api/sesion/actual', (route) =>
-    route.fulfill({ json: { userId: 'u-1', clubId: club.id, role } }),
+    route.fulfill({ json: { userId: 'u-1', clubId: club.id, role, nombre: 'Laura Gómez' } }),
   );
   await page.route('**/api/me/permissions', (route) => route.fulfill({ json: permisos }));
   await page.route('**/api/club', async (route) => {

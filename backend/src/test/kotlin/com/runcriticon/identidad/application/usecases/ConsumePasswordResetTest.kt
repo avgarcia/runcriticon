@@ -105,7 +105,7 @@ class ConsumePasswordResetTest :
             val mlSlot = slot<MagicLink>()
             every { magicLinkRepository.save(capture(mlSlot)) } returns Unit
 
-            val principal = useCase.execute(rawToken, newPassword).shouldBeRight()
+            val principal = useCase.execute(rawToken, newPassword).shouldBeRight().principal
 
             principal.userId shouldBe userId.value
             principal.role shouldBe Role.ENTRENADOR
@@ -176,7 +176,7 @@ class ConsumePasswordResetTest :
         test("usuario solo-magic-link (sin contraseña previa) fija su primera contraseña") {
             every { userRepository.findByIdUnscoped(club, userId) } returns user(passwordHash = null)
 
-            val principal = useCase.execute(rawToken, newPassword).shouldBeRight()
+            val principal = useCase.execute(rawToken, newPassword).shouldBeRight().principal
 
             principal.userId shouldBe userId.value
             verify { userRepository.save(any()) }

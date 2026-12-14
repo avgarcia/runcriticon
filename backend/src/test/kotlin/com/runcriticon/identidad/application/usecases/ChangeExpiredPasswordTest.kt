@@ -83,7 +83,7 @@ class ChangeExpiredPasswordTest :
             every { auditTrail.record(capture(auditSlot)) } returns Unit
 
             val principal =
-                useCase.execute(club, "ana@club.local", "clave-actual", newPassword).shouldBeRight()
+                useCase.execute(club, "ana@club.local", "clave-actual", newPassword).shouldBeRight().principal
 
             userSlot.captured.passwordHash shouldBe "encoded-nuevo"
             userSlot.captured.status shouldBe UserStatus.ACTIVO

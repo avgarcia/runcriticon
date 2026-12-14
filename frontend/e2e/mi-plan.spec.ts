@@ -7,7 +7,12 @@ import AxeBuilder from '@axe-core/playwright';
  * fija que las pantallas críticas del alumno llevan el check axe AA obligatorio.
  */
 
-const SESION_ALUMNO = { userId: 'alumno-1', clubId: 'club-1', role: 'ALUMNO' };
+const SESION_ALUMNO = {
+  userId: 'alumno-1',
+  clubId: 'club-1',
+  role: 'ALUMNO',
+  nombre: 'Laura Gómez',
+};
 
 const SEMANA_CON_SESION = {
   semana: '2026-08-17',
@@ -37,7 +42,9 @@ async function mockApi(
 }
 
 test.describe('Vista semanal del alumno', () => {
-  test('el alumno ve la sesión de hoy resuelta, con el mensaje del entrenador', async ({ page }) => {
+  test('el alumno ve la sesión de hoy resuelta, con el mensaje del entrenador', async ({
+    page,
+  }) => {
     // La sesión sembrada está en 2026-08-17: fijamos el reloj del navegador a ese día para que
     // "hoy" (derivado en cliente, `todayIsoDate()`) case con la fila devuelta por el mock.
     await page.clock.setFixedTime(new Date('2026-08-17T10:00:00'));
@@ -116,7 +123,9 @@ test.describe('Vista semanal del alumno', () => {
  * reportar.
  */
 test.describe('Reporte de sesión del alumno', () => {
-  test('marcar HECHO con valoracion envia el reporte y refresca el estado del dia', async ({ page }) => {
+  test('marcar HECHO con valoracion envia el reporte y refresca el estado del dia', async ({
+    page,
+  }) => {
     await page.clock.setFixedTime(new Date('2026-08-17T10:00:00'));
     await mockApi(page);
     let cuerpoEnviado: unknown;
@@ -125,7 +134,12 @@ test.describe('Reporte de sesión del alumno', () => {
       return route.fulfill({
         json: {
           ...SEMANA_CON_SESION.sesiones[0],
-          reporte: { estado: 'HECHO', valoracion: 4, marcaDolor: false, reportadoEn: '2026-08-17T10:05:00Z' },
+          reporte: {
+            estado: 'HECHO',
+            valoracion: 4,
+            marcaDolor: false,
+            reportadoEn: '2026-08-17T10:05:00Z',
+          },
         },
       });
     });
@@ -165,7 +179,12 @@ test.describe('Reporte de sesión del alumno', () => {
         sesiones: [
           {
             ...SEMANA_CON_SESION.sesiones[0],
-            reporte: { estado: 'PARCIAL', valoracion: 2, marcaDolor: false, reportadoEn: '2026-08-17T09:00:00Z' },
+            reporte: {
+              estado: 'PARCIAL',
+              valoracion: 2,
+              marcaDolor: false,
+              reportadoEn: '2026-08-17T09:00:00Z',
+            },
           },
         ],
       },
@@ -178,7 +197,9 @@ test.describe('Reporte de sesión del alumno', () => {
     await expect(page.getByRole('button', { name: 'Actualizar' })).toBeVisible();
   });
 
-  test('no tiene violaciones de accesibilidad WCAG 2.1 AA con el dialogo de reporte abierto', async ({ page }) => {
+  test('no tiene violaciones de accesibilidad WCAG 2.1 AA con el dialogo de reporte abierto', async ({
+    page,
+  }) => {
     await page.clock.setFixedTime(new Date('2026-08-17T10:00:00'));
     await mockApi(page);
     await page.goto('/mi-plan');
@@ -233,7 +254,13 @@ test.describe('Reajuste de día del alumno', () => {
     await page.route('**/api/me/reajustes/2026-08-17', (route) => {
       cuerpoEnviado = route.request().postDataJSON();
       return route.fulfill({
-        json: { accion: 'MOVIDA', diaPlanificado: '2026-08-17', diaDestino: '2026-08-19', motivo: 'CANSANCIO', marcaDolor: false },
+        json: {
+          accion: 'MOVIDA',
+          diaPlanificado: '2026-08-17',
+          diaDestino: '2026-08-19',
+          motivo: 'CANSANCIO',
+          marcaDolor: false,
+        },
       });
     });
 
@@ -247,7 +274,11 @@ test.describe('Reajuste de día del alumno', () => {
     await page.getByRole('button', { name: 'Aplicar' }).click();
 
     await expect(page.getByRole('heading', { name: 'Reajustar día' })).not.toBeVisible();
-    expect(cuerpoEnviado).toMatchObject({ accion: 'MOVIDA', diaDestino: '2026-08-19', motivo: 'CANSANCIO' });
+    expect(cuerpoEnviado).toMatchObject({
+      accion: 'MOVIDA',
+      diaDestino: '2026-08-19',
+      motivo: 'CANSANCIO',
+    });
   });
 
   test('saltar exige un motivo antes de poder aplicar', async ({ page }) => {
@@ -290,7 +321,9 @@ test.describe('Reajuste de día del alumno', () => {
     await expect(page.getByRole('button', { name: 'Aplicar' })).toBeEnabled();
   });
 
-  test('no tiene violaciones de accesibilidad WCAG 2.1 AA con el dialogo de reajuste abierto', async ({ page }) => {
+  test('no tiene violaciones de accesibilidad WCAG 2.1 AA con el dialogo de reajuste abierto', async ({
+    page,
+  }) => {
     await page.clock.setFixedTime(new Date('2026-08-17T10:00:00'));
     await mockApi(page);
     await page.goto('/mi-plan');

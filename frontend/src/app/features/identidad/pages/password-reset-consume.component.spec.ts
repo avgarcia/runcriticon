@@ -45,7 +45,7 @@ describe('PasswordResetConsumeComponent', () => {
 
   it('con token y contraseña válida fija la contraseña y entra', async () => {
     sessionMock.consumePasswordReset.mockReturnValue(
-      of({ userId: 'u', clubId: 'c', role: 'ALUMNO' }),
+      of({ userId: 'u', clubId: 'c', role: 'ALUMNO', nombre: 'Laura Gómez' }),
     );
     await createComponent('token-xyz');
     component.form.setValue({ password: 'clave-clave-clave', confirm: 'clave-clave-clave' });

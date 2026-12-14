@@ -31,7 +31,9 @@ describe('MagicLinkConsumeComponent', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('con un token válido consume y entra', async () => {
-    sessionMock.consumeMagicLink.mockReturnValue(of({ userId: 'u', clubId: 'c', role: 'ALUMNO' }));
+    sessionMock.consumeMagicLink.mockReturnValue(
+      of({ userId: 'u', clubId: 'c', role: 'ALUMNO', nombre: 'Laura Gómez' }),
+    );
     await createComponent('token-xyz');
 
     expect(sessionMock.consumeMagicLink).toHaveBeenCalledWith('token-xyz');

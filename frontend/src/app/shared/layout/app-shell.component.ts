@@ -8,6 +8,7 @@ import { PermissionsService } from '../../core/permissions.service';
 import { SessionService } from '../../core/session.service';
 import { StudentService } from '../../core/student.service';
 import { TaxonomyService } from '../../core/taxonomy.service';
+import { initialsOf } from './initials';
 
 /**
  * Shell de la app autenticada (maqueta `docs/diseno/editor-taxonomia.html`): barra superior con
@@ -56,11 +57,20 @@ import { TaxonomyService } from '../../core/taxonomy.service';
             }}</span>
           }
           <div
-            class="flex size-8 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary"
+            class="flex items-center gap-2.5"
+            role="group"
             [attr.aria-label]="sessionAriaLabel()"
           >
-            <!-- TODO(H1): iniciales reales cuando /me devuelva el nombre del usuario -->
-            {{ initials() }}
+            <div class="hidden flex-col items-end leading-tight sm:flex" aria-hidden="true">
+              <span class="text-[13px] font-semibold">{{ session()?.nombre }}</span>
+              <span class="text-[11.5px] text-muted-foreground">{{ roleLabel() }}</span>
+            </div>
+            <div
+              class="flex size-8 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary"
+              aria-hidden="true"
+            >
+              {{ initials() }}
+            </div>
           </div>
           <button hlmBtn variant="ghost" size="sm" (click)="close()">
             <span i18n>Cerrar sesión</span>
@@ -200,12 +210,29 @@ export class AppShellComponent implements OnInit {
 
   readonly isAdmin = computed(() => this.session()?.role === 'ADMIN');
 
-  /** Inicial del rol como avatar provisional (no hay nombre en el principal en H0). */
-  readonly initials = computed(() => this.session()?.role.charAt(0).toUpperCase() ?? '·');
+  readonly initials = computed(() => initialsOf(this.session()?.nombre));
+
+  /**
+   * Rol en lenguaje de la interfaz, no el enum del contrato. Este shell solo lo ven ADMIN y
+   * ENTRENADOR (el ALUMNO tiene el suyo), pero se cubre el caso por exhaustividad.
+   */
+  readonly roleLabel = computed(() => {
+    switch (this.session()?.role) {
+      case 'ADMIN':
+        return $localize`Administración del club`;
+      case 'ENTRENADOR':
+        return $localize`Entrenador`;
+      case 'ALUMNO':
+        return $localize`Alumno`;
+      default:
+        return '';
+    }
+  });
 
   readonly sessionAriaLabel = computed(() => {
-    const role = this.session()?.role ?? '';
-    return $localize`Sesión de ${role}:role:`;
+    const name = this.session()?.nombre ?? '';
+    const role = this.roleLabel();
+    return $localize`Sesión de ${name}:name: (${role}:role:)`;
   });
 
   ngOnInit(): void {
