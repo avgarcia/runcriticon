@@ -11,20 +11,7 @@ import { HlmSkeleton } from '@spartan-ng/helm/skeleton';
 import { forkJoin, tap } from 'rxjs';
 import { ClubHealthService, GroupActivity } from '../../../core/club-health.service';
 import { GroupService } from '../../../core/group.service';
-
-/** `"2026-09-10T09:00:00Z"` → `"hace 2 h"`. Sin depender de `DatePipe`/locale (ADR-0012 D9: sin
- * `registerLocaleData` en el proyecto), igual que `date-format-es.ts` de seguimiento — pero esta
- * pantalla no importa de esa feature (frontera entre features), así que se formatea aquí mismo. */
-function formatRelativeShortEs(iso: string): string {
-  const elapsedMs = Date.now() - new Date(iso).getTime();
-  const minutes = Math.floor(elapsedMs / 60_000);
-  if (minutes < 1) return 'hace un momento';
-  if (minutes < 60) return `hace ${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `hace ${hours} h`;
-  const days = Math.floor(hours / 24);
-  return `hace ${days} d`;
-}
+import { formatRelativeShortEs } from '../relative-time';
 
 /** Un grupo con su entrenador y su última actividad ya unidos, para pintar una fila de la tabla. */
 interface HealthRow {

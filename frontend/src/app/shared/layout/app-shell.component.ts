@@ -91,6 +91,17 @@ import { initialsOf } from './initials';
           aria-label="Principal"
           i18n-aria-label
         >
+          @if (isAdmin()) {
+            <a
+              class="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted"
+              routerLink="/inicio"
+              routerLinkActive="bg-primary-soft font-semibold text-primary"
+              #inicioLink="routerLinkActive"
+              [attr.aria-current]="inicioLink.isActive ? 'page' : null"
+              i18n
+              >Inicio</a
+            >
+          }
           <div
             class="hidden px-3 pb-1.5 pt-3.5 text-[11px] font-semibold uppercase tracking-[0.8px] text-muted-foreground lg:block"
             i18n

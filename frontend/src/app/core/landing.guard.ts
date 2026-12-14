@@ -1,12 +1,12 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
-import { SessionService } from './session.service';
+import { Session, SessionService } from './session.service';
 
 /**
- * Redirige al ALUMNO fuera de `HomeComponent` (el placeholder de H0: «¡Estás dentro!» + volcado de
- * rol/userId/clubId) hacia su propia pantalla. ADMIN y ENTRENADOR siguen viendo `Home` sin
- * cambios — no hay nada que redirigir para ellos todavía.
+ * Reparte a cada rol a su pantalla de inicio desde `/`: el ALUMNO a `/mi-plan` y el ADMIN a
+ * `/inicio`, su panel del club. El ENTRENADOR sigue viendo `HomeComponent` (el placeholder de H0)
+ * hasta que tenga inicio propio.
  *
  * Va en la ruta hija `path: ''` del shell, no en el `path: ''` padre: `authGuard` ya garantiza sesión
  * cargada antes de llegar aquí, así que `session()` nunca es `null` en este punto. Si aun así la carga
@@ -15,12 +15,22 @@ import { SessionService } from './session.service';
 export const landingGuard: CanActivateFn = () => {
   const session = inject(SessionService);
   const router = inject(Router);
+  const route = (s: Session): true | UrlTree => {
+    switch (s.role) {
+      case 'ALUMNO':
+        return router.createUrlTree(['/mi-plan']);
+      case 'ADMIN':
+        return router.createUrlTree(['/inicio']);
+      default:
+        return true;
+    }
+  };
   const s = session.session();
   if (s !== null) {
-    return s.role === 'ALUMNO' ? router.createUrlTree(['/mi-plan']) : true;
+    return route(s);
   }
   return session.loadCurrent().pipe(
-    map((loaded) => (loaded.role === 'ALUMNO' ? router.createUrlTree(['/mi-plan']) : true)),
+    map(route),
     catchError(() => of(router.createUrlTree(['/login']))),
   );
 };

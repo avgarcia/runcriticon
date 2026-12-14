@@ -31,6 +31,12 @@ describe('landingGuard', () => {
     expect(run()).toBe(true);
   });
 
+  it('manda al ADMIN a su inicio, /inicio', () => {
+    sessionValue = { role: 'ADMIN' };
+    expect(run()).toBe(urlTree);
+    expect(routerMock.createUrlTree).toHaveBeenCalledWith(['/inicio']);
+  });
+
   it('manda al ALUMNO a /mi-plan', () => {
     sessionValue = { role: 'ALUMNO' };
     expect(run()).toBe(urlTree);

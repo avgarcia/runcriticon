@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -101,7 +101,7 @@ describe('rutas raíz', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Tu plan de esta semana');
   });
 
-  it('un ADMIN que entra en la raíz sigue viendo Home, no /mi-plan', async () => {
+  it('un ADMIN que entra en la raíz aterriza en su inicio, /inicio', async () => {
     session.set({ userId: 'u-1', clubId: 'c-1', role: 'ADMIN', nombre: 'Laura Gómez' });
     sessionMock.loadCurrent.mockReturnValue(of(session()));
 
@@ -109,6 +109,7 @@ describe('rutas raíz', () => {
     await harness.navigateByUrl('/');
 
     expect(myPlanMock.getWeek).not.toHaveBeenCalled();
+    expect(TestBed.inject(Router).url).toBe('/inicio');
   });
 
   it('/mi-plan lo ve un ALUMNO', async () => {
