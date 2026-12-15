@@ -74,6 +74,15 @@ export const routes: Routes = [
           import('./features/club/pages/admin-home.component').then((m) => m.AdminHomeComponent),
       },
       {
+        // «Mi perfil»: ADMIN y ENTRENADOR (el alumno tiene «Mi cuenta» fuera del shell).
+        path: 'mi-perfil',
+        canActivate: [staffGuard],
+        loadComponent: () =>
+          import('./features/identidad/pages/my-profile.component').then(
+            (m) => m.MyProfileComponent,
+          ),
+      },
+      {
         path: 'coaches',
         canActivate: [adminGuard],
         loadComponent: () =>

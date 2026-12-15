@@ -45,6 +45,6 @@ class UpdateMyProfileCommand(
             ensureNotNull(user) { IdentidadError.InvalidCredentials }
             val renamed = user.rename(name).bind()
             userRepository.save(renamed)
-            StartedSession(principal = actor, name = renamed.name)
+            StartedSession(principal = actor, name = renamed.name, email = renamed.email.value)
         }
 }

@@ -16,6 +16,26 @@ describe('error-codes', () => {
       expect(messageForError(err)).not.toBe('texto interno del backend');
     });
 
+    it('lee el cuerpo de error que llega como texto JSON (operaciones 204, responseType text)', () => {
+      const err = new HttpErrorResponse({
+        status: 400,
+        error: JSON.stringify({
+          code: 'INVALID_INPUT',
+          field: 'currentPassword',
+          message: 'incorrect',
+        }),
+      });
+      expect(messageForError(err)).toBe('La contraseña actual no es correcta.');
+      expect(fieldOf(err)).toBe('currentPassword');
+    });
+
+    it('un cuerpo de texto que no es JSON cae al fallback', () => {
+      const err = new HttpErrorResponse({ status: 502, error: '<html>Bad Gateway</html>' });
+      expect(messageForError(err)).toBe(
+        'No se ha podido completar la operación. Inténtalo de nuevo.',
+      );
+    });
+
     it('cae al mensaje de fallback ante un código desconocido', () => {
       const err = new HttpErrorResponse({ status: 418, error: { code: 'SOY_UNA_TETERA' } });
       expect(messageForError(err)).toBe(

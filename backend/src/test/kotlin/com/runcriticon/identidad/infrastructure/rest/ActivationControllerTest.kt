@@ -46,7 +46,7 @@ class ActivationControllerTest :
                 clubId = UUID.fromString("00000000-0000-0000-0000-000000000002"),
                 role = Role.ALUMNO,
             )
-        val session = StartedSession(principal = principal, name = "Marta Pinares")
+        val session = StartedSession(principal = principal, name = "Marta Pinares", email = "marta@club.local")
 
         beforeEach {
             clearMocks(activateAccount, sessionManager)

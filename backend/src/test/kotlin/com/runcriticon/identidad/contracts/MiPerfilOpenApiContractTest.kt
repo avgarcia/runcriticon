@@ -67,6 +67,7 @@ class MiPerfilOpenApiContractTest : IntegrationTestBase() {
         val perfil = enviar(navegadorA, "/api/me/perfil", HttpMethod.PATCH, """{"nombre":"  Laura Gómez  "}""")
         assertEquals(HttpStatus.OK, perfil.statusCode, perfil.body.orEmpty())
         assertTrue(perfil.body.orEmpty().contains("\"Laura Gómez\""), "La sesión devuelta trae el nombre nuevo")
+        assertTrue(perfil.body.orEmpty().contains("\"$email\""), "La sesión devuelta trae el email")
         assertContract(Request.Method.PATCH, "/me/perfil", HttpStatus.OK, perfil.body)
 
         val enBlanco = enviar(navegadorA, "/api/me/perfil", HttpMethod.PATCH, """{"nombre":"   "}""")
@@ -102,8 +103,7 @@ class MiPerfilOpenApiContractTest : IntegrationTestBase() {
         // El id de la sesión que hizo el cambio rota: una copia de su cookie anterior ya no entra.
         assertEquals(HttpStatus.UNAUTHORIZED, enviar(cookieAntes, "/api/sesion/actual", HttpMethod.GET).statusCode)
 
-        val navegadorC = Jar()
-        login(navegadorC, email, NEW_PASSWORD)
+        login(Jar(), email, NEW_PASSWORD)
     }
 
     @Test

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { SessionService } from './session.service';
+import { MeService } from '../api/generated/services/me.service';
 import { SesionService } from '../api/generated/services/sesion.service';
 
 describe('SessionService', () => {
@@ -13,11 +14,18 @@ describe('SessionService', () => {
     solicitarMagicLink: jest.fn(),
     consumirMagicLink: jest.fn(),
   };
+  const meMock = {
+    actualizarMiPerfil: jest.fn(),
+    cambiarMiContrasena: jest.fn(),
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
     TestBed.configureTestingModule({
-      providers: [{ provide: SesionService, useValue: apiMock }],
+      providers: [
+        { provide: SesionService, useValue: apiMock },
+        { provide: MeService, useValue: meMock },
+      ],
     });
     service = TestBed.inject(SessionService);
   });
@@ -93,6 +101,27 @@ describe('SessionService', () => {
     expect(apiMock.consumirMagicLink).toHaveBeenCalledWith({ body: { token: 'token-xyz' } });
     expect(result).toEqual(session);
     expect(service.session()).toEqual(session);
+  });
+
+  it('updateMyName delega en actualizarMiPerfil y refresca la sesión con el nombre nuevo', async () => {
+    const session = { userId: 'u-1', clubId: 'c-1', role: 'ADMIN', nombre: 'Laura Gómez' };
+    meMock.actualizarMiPerfil.mockResolvedValue(session);
+
+    await firstValueFrom(service.updateMyName('Laura Gómez'));
+
+    expect(meMock.actualizarMiPerfil).toHaveBeenCalledWith({ body: { nombre: 'Laura Gómez' } });
+    expect(service.session()).toEqual(session);
+  });
+
+  it('changeMyPassword delega en cambiarMiContrasena y no toca la sesión en memoria', async () => {
+    meMock.cambiarMiContrasena.mockResolvedValue(undefined);
+
+    await firstValueFrom(service.changeMyPassword('actual-1234', 'nueva-clave-larga'));
+
+    expect(meMock.cambiarMiContrasena).toHaveBeenCalledWith({
+      body: { currentPassword: 'actual-1234', newPassword: 'nueva-clave-larga' },
+    });
+    expect(service.session()).toBeNull();
   });
 
   it('stash/take de credenciales caducadas es de un solo uso', () => {

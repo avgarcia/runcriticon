@@ -33,6 +33,6 @@ class QueryCurrentSessionQuery(
             val principal = principalProvider.current()
             val user = users.findById(ClubId.of(principal.clubId), UserId.of(principal.userId))
             ensureNotNull(user) { IdentidadError.InvalidCredentials }
-            StartedSession(principal = principal, name = user.name)
+            StartedSession(principal = principal, name = user.name, email = user.email.value)
         }
 }

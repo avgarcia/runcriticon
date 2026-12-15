@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { of } from 'rxjs';
@@ -32,6 +33,7 @@ describe('CoachesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [CoachesComponent],
       providers: [
+        provideRouter([]),
         { provide: HlmDialogService, useValue: dialogServiceMock },
         { provide: ToastService, useValue: toastServiceMock },
         { provide: EntrenadoresService, useValue: entrenadoresMock },

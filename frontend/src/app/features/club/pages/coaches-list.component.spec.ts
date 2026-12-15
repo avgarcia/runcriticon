@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
@@ -21,7 +22,7 @@ describe('CoachesListComponent', () => {
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [CoachesListComponent],
-      providers: [{ provide: CoachService, useValue: coachMock }],
+      providers: [provideRouter([]), { provide: CoachService, useValue: coachMock }],
     }).compileComponents();
     fixture = TestBed.createComponent(CoachesListComponent);
     component = fixture.componentInstance;
