@@ -135,7 +135,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
                   <hlm-select-trigger class="w-full" [buttonId]="'rol'">
                     <hlm-select-value />
                   </hlm-select-trigger>
-                  <hlm-select-content label="Rol" i18n-label>
+                  <hlm-select-content *hlmSelectPortal label="Rol" i18n-label>
                     @for (role of roles; track role.value) {
                       <hlm-select-item [value]="role.value">{{ role.label }}</hlm-select-item>
                     }
@@ -152,7 +152,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
                   <hlm-select-trigger class="w-full" [buttonId]="'club'">
                     <hlm-select-value />
                   </hlm-select-trigger>
-                  <hlm-select-content label="Club" i18n-label>
+                  <hlm-select-content *hlmSelectPortal label="Club" i18n-label>
                     @if (club(); as c) {
                       <hlm-select-item [value]="c.id">{{ c.nombre }}</hlm-select-item>
                     }
