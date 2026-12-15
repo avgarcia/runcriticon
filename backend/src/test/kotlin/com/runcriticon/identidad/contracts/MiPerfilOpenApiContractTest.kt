@@ -92,12 +92,15 @@ class MiPerfilOpenApiContractTest : IntegrationTestBase() {
         val espera = frenado.headers.getFirst(HttpHeaders.RETRY_AFTER)!!.toLong()
         Thread.sleep(espera * 1000 + 100)
 
+        val cookieAntes = Jar().apply { putAll(navegadorA) }
         val cambio = enviar(navegadorA, "/api/me/contrasena", HttpMethod.POST, cambioCorrecto)
         assertEquals(HttpStatus.NO_CONTENT, cambio.statusCode, cambio.body.orEmpty())
         assertContract(Request.Method.POST, "/me/contrasena", HttpStatus.NO_CONTENT, cambio.body)
 
         assertEquals(HttpStatus.OK, enviar(navegadorA, "/api/sesion/actual", HttpMethod.GET).statusCode)
         assertEquals(HttpStatus.UNAUTHORIZED, enviar(navegadorB, "/api/sesion/actual", HttpMethod.GET).statusCode)
+        // El id de la sesión que hizo el cambio rota: una copia de su cookie anterior ya no entra.
+        assertEquals(HttpStatus.UNAUTHORIZED, enviar(cookieAntes, "/api/sesion/actual", HttpMethod.GET).statusCode)
 
         val navegadorC = Jar()
         login(navegadorC, email, NEW_PASSWORD)

@@ -14,6 +14,9 @@ import com.runcriticon.shared.api.rest.ProfilePatchRequest
 import com.runcriticon.shared.autorizacion.PrincipalProvider
 import com.runcriticon.shared.autorizacion.annotations.AuthenticatedOnly
 import com.runcriticon.shared.autorizacion.annotations.Authorize
+import com.runcriticon.shared.autorizacion.spring.SecuritySessionManager
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -30,6 +33,10 @@ import org.springframework.web.bind.annotation.RestController
  * **Backoff del cambio de contraseña**: cada contraseña actual incorrecta penaliza la cuenta con el mismo perfil
  * progresivo que el login ([ThrottleProfile.LOGIN]), con clave propia. Sin él, una sesión robada serviría para probar
  * contraseñas sin límite. Un cambio correcto reinicia el backoff.
+ *
+ * **Rotación del id de sesión** tras un cambio correcto: el caso de uso cierra las demás sesiones, y aquí se rota la
+ * de la petición ([SecuritySessionManager.startSession], la misma rotación que el login). Sin ella, quien tuviera
+ * copiada la cookie de esta misma sesión seguiría dentro después del cambio.
  */
 @RestController
 @RequestMapping("/api/me")
@@ -39,6 +46,7 @@ class MyProfileController(
     private val principalProvider: PrincipalProvider,
     private val throttle: ProgressiveThrottle,
     private val rateLimitMetrics: RateLimitMetrics,
+    private val sessionManager: SecuritySessionManager,
 ) {
     /** PATCH /api/me/perfil — cambia el propio nombre. Solo el ADMIN. */
     @PatchMapping("/perfil")
@@ -56,6 +64,8 @@ class MyProfileController(
     @AuthenticatedOnly("Cambia la contraseña del propio llamador; no hay recurso de terceros que autorizar")
     fun changePassword(
         @RequestBody req: OwnPasswordChangeRequest,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
     ): ResponseEntity<*> {
         val principal = principalProvider.current()
         val accountKey = "pwd:" + principal.userId
@@ -84,6 +94,7 @@ class MyProfileController(
                 },
                 {
                     throttle.reset(ThrottleProfile.LOGIN, accountKey)
+                    sessionManager.startSession(principal, request, response)
                     ResponseEntity.noContent().build<Void>()
                 },
             )

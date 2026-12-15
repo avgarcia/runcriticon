@@ -870,7 +870,8 @@ paths:
         caracteres, sin datos personales, sin reutilizar las últimas). Reinicia el reloj de caducidad.
 
         Cierra **las demás** sesiones del usuario: una sesión robada no sobrevive al cambio. La sesión
-        con la que se hace la petición sigue abierta.
+        con la que se hace la petición sigue abierta, pero con un id nuevo (la respuesta trae la cookie
+        rotada): una copia de su cookie anterior tampoco sobrevive.
 
         Una contraseña actual incorrecta es **400** con `code=INVALID_INPUT` y
         `field=currentPassword`, no 401: la sesión sigue siendo válida y el cliente debe mostrar el
