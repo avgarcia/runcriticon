@@ -97,7 +97,7 @@ test.describe('Carga de entrenadores', () => {
     expect(resultados.violations).toEqual([]);
   });
 
-  test('el entrenador no ve la entrada de Carga de entrenadores y la URL directa lo devuelve al inicio', async ({
+  test('el entrenador no ve la entrada de Entrenadores y la URL directa lo devuelve al inicio', async ({
     page,
   }) => {
     await mockApi(page, {
@@ -106,7 +106,7 @@ test.describe('Carga de entrenadores', () => {
     });
     await page.goto('/');
 
-    await expect(page.getByRole('link', { name: 'Carga de entrenadores' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Entrenadores', exact: true })).toHaveCount(0);
 
     await page.goto('/club/entrenadores');
 

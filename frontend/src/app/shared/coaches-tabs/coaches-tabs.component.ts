@@ -19,7 +19,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
           class="-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
           [routerLink]="tab.link"
           routerLinkActive="!border-primary font-semibold !text-primary"
-          ariaCurrentWhenActive="page"
+          [ariaCurrentWhenActive]="'page'"
           >{{ tab.label }}</a
         >
       }

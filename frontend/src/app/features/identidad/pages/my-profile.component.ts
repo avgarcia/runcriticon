@@ -1,5 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -174,8 +181,8 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
                 <p id="pwd-nueva-error" class="text-xs text-danger">{{ error }}</p>
               } @else {
                 <p id="pwd-ayuda" class="text-xs text-muted-foreground" i18n>
-                  Entre 12 y 128 caracteres. Sin tu nombre ni tu email, y distinta de las últimas que
-                  has usado.
+                  Entre 12 y 128 caracteres. Sin tu nombre ni tu email, y distinta de las últimas
+                  que has usado.
                 </p>
               }
             </div>

@@ -111,8 +111,21 @@ export const ERROR_MESSAGES: Record<string, string> = {
 
 const FALLBACK_MESSAGE = $localize`No se ha podido completar la operación. Inténtalo de nuevo.`;
 
+/**
+ * Cuerpo de error del backend. Las operaciones que responden 204 las genera el cliente con
+ * `responseType: 'text'`, y entonces HttpClient entrega el cuerpo de un 4xx como cadena JSON sin
+ * parsear: se parsea aquí para que esos errores no caigan al mensaje genérico.
+ */
 function errorBody(err: unknown): ErrorResponse | null {
-  return err instanceof HttpErrorResponse ? (err.error as ErrorResponse | null) : null;
+  if (!(err instanceof HttpErrorResponse)) return null;
+  if (typeof err.error === 'string') {
+    try {
+      return JSON.parse(err.error) as ErrorResponse;
+    } catch {
+      return null;
+    }
+  }
+  return err.error as ErrorResponse | null;
 }
 
 /**

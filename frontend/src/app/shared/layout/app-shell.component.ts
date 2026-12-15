@@ -104,9 +104,9 @@ interface NavSection {
           }
           <button
             type="button"
-            class="flex items-center gap-2.5 rounded-full py-1 pl-3 pr-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-expanded:bg-muted"
+            class="flex items-center gap-2.5 rounded-full py-1 pl-3 pr-2 ring-border hover:ring-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-expanded:ring-1"
             [hlmDropdownMenuTrigger]="userMenu"
-            align="end"
+            [align]="'end'"
             [attr.aria-label]="sessionAriaLabel()"
             data-testid="user-menu-trigger"
           >
@@ -120,7 +120,12 @@ interface NavSection {
             >
               {{ initials() }}
             </span>
-            <ng-icon name="lucideChevronDown" class="text-muted-foreground" size="16" aria-hidden="true" />
+            <ng-icon
+              name="lucideChevronDown"
+              class="text-muted-foreground"
+              size="16"
+              aria-hidden="true"
+            />
           </button>
         </div>
       </header>
@@ -259,7 +264,9 @@ export class AppShellComponent implements OnInit {
               ]
             : []),
           ...(can('STUDENT', 'LIST') ? [item($localize`Alumnos`, '/alumnos', 'lucideUsers')] : []),
-          ...(can('GROUP', 'LIST') ? [item($localize`Grupos`, '/club/grupos', 'lucideLayers')] : []),
+          ...(can('GROUP', 'LIST')
+            ? [item($localize`Grupos`, '/club/grupos', 'lucideLayers')]
+            : []),
         ],
       },
       {
