@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -18,6 +19,22 @@ interface InvitationEntityRepository : JpaRepository<InvitationEntity, UUID> {
         clubId: UUID,
         userId: UUID,
     ): InvitationEntity?
+
+    /** Fecha de la última invitación de cada usuario de [userIds], agrupada en una sola consulta. */
+    @Query(
+        "select i.userId as userId, max(i.issuedAt) as issuedAt from InvitationEntity i " +
+            "where i.clubId = :clubId and i.userId in :userIds group by i.userId",
+    )
+    fun findLatestIssuedAtByClubIdAndUserIds(
+        @Param("clubId") clubId: UUID,
+        @Param("userIds") userIds: Collection<UUID>,
+    ): List<LatestInvitationRow>
+
+    /** Proyección de [findLatestIssuedAtByClubIdAndUserIds]. */
+    interface LatestInvitationRow {
+        val userId: UUID
+        val issuedAt: Instant
+    }
 
     /**
      * Borra las invitaciones del usuario al ejercer el derecho de supresión. `@Modifying` con JPQL en vez de derived

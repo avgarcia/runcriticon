@@ -66,6 +66,10 @@ class UsuariosBajaOpenApiContractTest : IntegrationTestBase() {
         val listado = get("/api/entrenadores")
         assertEquals(HttpStatus.OK, listado.statusCode, listado.body.orEmpty())
         assertTrue(listado.body.orEmpty().contains("\"BAJA\""), "El listado debe traer al entrenador en BAJA")
+        assertTrue(
+            listado.body.orEmpty().contains("\"supresionEn\""),
+            "El entrenador en BAJA trae su fecha de supresión",
+        )
         assertContract(Request.Method.GET, "/entrenadores", HttpStatus.OK, listado.body)
 
         val cancelar = enviar("/api/usuarios/$entrenador/baja", HttpMethod.DELETE)

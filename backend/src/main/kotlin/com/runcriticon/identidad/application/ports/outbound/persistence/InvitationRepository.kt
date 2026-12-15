@@ -4,6 +4,7 @@ import com.runcriticon.identidad.domain.invitation.Invitation
 import com.runcriticon.identidad.domain.invitation.TokenHash
 import com.runcriticon.identidad.domain.user.UserId
 import com.runcriticon.shared.tenancy.ClubId
+import java.time.Instant
 
 /**
  * Puerto de persistencia del agregado [Invitation].
@@ -20,6 +21,15 @@ interface InvitationRepository {
         clubId: ClubId,
         userId: UserId,
     ): Invitation?
+
+    /**
+     * Fecha de la última invitación emitida a cada usuario de [userIds] dentro del club, en una sola consulta (el
+     * listado de entrenadores la pide para todos a la vez). Los usuarios sin invitación no aparecen en el mapa.
+     */
+    fun findLatestIssuedAtByUserIds(
+        clubId: ClubId,
+        userIds: Collection<UserId>,
+    ): Map<UserId, Instant>
 
     /** Borra las invitaciones del usuario al ejercer el derecho de supresión. */
     fun deleteByUserId(

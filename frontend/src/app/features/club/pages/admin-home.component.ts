@@ -14,8 +14,8 @@ import { HlmSkeleton } from '@spartan-ng/helm/skeleton';
 import { Observable, tap } from 'rxjs';
 import { ClubHealthService, GroupActivity } from '../../../core/club-health.service';
 import { ClubService } from '../../../core/club.service';
-import { CoachService } from '../../../core/coach.service';
-import { GroupService } from '../../../core/group.service';
+import { CoachAccount, CoachService } from '../../../core/coach.service';
+import { GroupService, MergeSuggestion } from '../../../core/group.service';
 import { PermissionsService } from '../../../core/permissions.service';
 import { SessionService } from '../../../core/session.service';
 import { StudentService } from '../../../core/student.service';
@@ -37,6 +37,20 @@ const MONTHS_SHORT_ES = [
   'nov',
   'dic',
 ];
+
+/** Un instante como «10 ene» en el día local de quien mira (la gracia vence a una hora concreta). */
+function formatLocalDayMonth(iso: string): string {
+  const date = new Date(iso);
+  return `${date.getDate()} ${MONTHS_SHORT_ES[date.getMonth()]}`;
+}
+
+/** «enviada hoy», «enviada ayer» o «enviada hace N días», en días completos desde el envío. */
+function sentAgo(iso: string): string {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days < 1) return $localize`enviada hoy`;
+  if (days === 1) return $localize`enviada ayer`;
+  return $localize`enviada hace ${days}:days: días`;
+}
 
 /** Un grupo con su última actividad, para el resumen de actividad (los menos activos primero). */
 interface ActivityRow {
@@ -100,9 +114,10 @@ const SHORTCUTS: readonly Shortcut[] = [
  * (`/grupos` y `/salud-del-club/actividad`) y se da por fallida si falla cualquiera, por el mismo
  * motivo que allí: un fallo parcial se confundiría con «sin actividad».
  *
- * De la maqueta se quedan fuera, por falta de dato o de pantalla de destino: las sugerencias de
- * fusión y las bajas en periodo de gracia (no hay dónde revisarlas desde aquí) y la antigüedad de
- * las invitaciones (el resumen de entrenadores no trae la fecha).
+ * Los pendientes de entrenadores (invitaciones sin aceptar y bajas en gracia) salen de
+ * `/entrenadores`, que trae las fechas y el estado `BAJA`; la cifra del resumen sigue saliendo de
+ * `/entrenadores/resumen`, la vista de club con la carga. Las sugerencias de fusión enlazan a Grupos,
+ * donde el admin actúa sobre ellos.
  *
  * Píldoras de alcance y accesos rápidos salen de `/me/permissions` — ayuda de UX, no barrera
  * (ADR-0009): cada pantalla de destino tiene su guard y el backend re-autoriza.
@@ -347,7 +362,7 @@ const SHORTCUTS: readonly Shortcut[] = [
                   >
                 </li>
               }
-              @if (invitedCoaches().length > 0) {
+              @if (pendingInvitations().length > 0) {
                 <li class="flex items-center gap-3 border-t border-border px-5 py-3 text-sm">
                   <span
                     class="flex size-[30px] flex-none items-center justify-center rounded-lg bg-primary-soft text-primary"
@@ -355,14 +370,14 @@ const SHORTCUTS: readonly Shortcut[] = [
                     >✉</span
                   >
                   <span class="flex-1">
-                    <ng-container i18n>{invitedCoaches().length, plural,
+                    <ng-container i18n>{pendingInvitations().length, plural,
                       =1 {1 entrenador no ha aceptado la invitación}
                       other {
-                        {{ invitedCoaches().length }} entrenadores no han aceptado la invitación
+                        {{ pendingInvitations().length }} entrenadores no han aceptado la invitación
                       }
                     }</ng-container>
                     <small class="block text-[12.5px] text-muted-foreground">{{
-                      names(invitedCoaches())
+                      invitationsDetail()
                     }}</small>
                   </span>
                   <a
@@ -391,6 +406,54 @@ const SHORTCUTS: readonly Shortcut[] = [
                   </span>
                   <a
                     routerLink="/alumnos"
+                    class="whitespace-nowrap text-[13px] font-semibold text-primary hover:underline"
+                    i18n
+                    >Ver</a
+                  >
+                </li>
+              }
+              @if (mergeSuggestions().length > 0) {
+                <li class="flex items-center gap-3 border-t border-border px-5 py-3 text-sm">
+                  <span
+                    class="flex size-[30px] flex-none items-center justify-center rounded-lg bg-primary-soft text-primary"
+                    aria-hidden="true"
+                    >⇄</span
+                  >
+                  <span class="flex-1">
+                    <ng-container i18n>{mergeSuggestions().length, plural,
+                      =1 {1 sugerencia de fusión de grupos}
+                      other {{{ mergeSuggestions().length }} sugerencias de fusión de grupos}
+                    }</ng-container>
+                    <small class="block text-[12.5px] text-muted-foreground" i18n
+                      >Grupos muy pequeños o con alumnos casi iguales</small
+                    >
+                  </span>
+                  <a
+                    routerLink="/club/grupos"
+                    class="whitespace-nowrap text-[13px] font-semibold text-primary hover:underline"
+                    i18n
+                    >Revisar</a
+                  >
+                </li>
+              }
+              @if (pendingDeletions().length > 0) {
+                <li class="flex items-center gap-3 border-t border-border px-5 py-3 text-sm">
+                  <span
+                    class="flex size-[30px] flex-none items-center justify-center rounded-lg bg-danger-soft text-danger"
+                    aria-hidden="true"
+                    >⏳</span
+                  >
+                  <span class="flex-1">
+                    <ng-container i18n>{pendingDeletions().length, plural,
+                      =1 {1 baja en periodo de gracia}
+                      other {{{ pendingDeletions().length }} bajas en periodo de gracia}
+                    }</ng-container>
+                    <small class="block text-[12.5px] text-muted-foreground">{{
+                      deletionsDetail()
+                    }}</small>
+                  </span>
+                  <a
+                    routerLink="/coaches"
                     class="whitespace-nowrap text-[13px] font-semibold text-primary hover:underline"
                     i18n
                     >Ver</a
@@ -521,6 +584,10 @@ export class AdminHomeComponent implements OnInit {
   readonly taxonomyFailed = signal(false);
   readonly activityFailed = signal(false);
   private readonly activity = signal<GroupActivity[] | undefined>(undefined);
+  readonly accountsFailed = signal(false);
+  readonly suggestionsFailed = signal(false);
+  private readonly accounts = signal<CoachAccount[] | undefined>(undefined);
+  private readonly suggestions = signal<MergeSuggestion[] | undefined>(undefined);
 
   readonly firstName = computed(
     () => (this.sessionService.session()?.nombre ?? '').trim().split(/\s+/)[0] ?? '',
@@ -554,26 +621,73 @@ export class AdminHomeComponent implements OnInit {
     return taxonomy ? findNextRace(taxonomy) : null;
   });
 
+  /** Invitaciones de entrenador sin aceptar, la más antigua primero (es la que más urge reenviar). */
+  readonly pendingInvitations = computed(() =>
+    (this.accounts() ?? [])
+      .filter((c) => c.estado === 'INVITADO')
+      .sort((a, b) => (a.invitacionEnviadaEn ?? '').localeCompare(b.invitacionEnviadaEn ?? '')),
+  );
+
+  /** Entrenadores en baja durante la gracia, el que antes se suprime primero. */
+  readonly pendingDeletions = computed(() =>
+    (this.accounts() ?? [])
+      .filter((c) => c.estado === 'BAJA')
+      .sort((a, b) => (a.supresionEn ?? '').localeCompare(b.supresionEn ?? '')),
+  );
+
+  /** «Pablo Martín · enviada hace 9 días»; con varias, la antigüedad es la de la más antigua. */
+  readonly invitationsDetail = computed(() => {
+    const pending = this.pendingInvitations();
+    const oldest = pending[0]?.invitacionEnviadaEn;
+    if (!oldest) return this.names(pending);
+    const age = sentAgo(oldest);
+    return pending.length === 1
+      ? `${this.names(pending)} · ${age}`
+      : `${this.names(pending)} · ${$localize`la más antigua`} ${age}`;
+  });
+
+  /** «Sergio Lara · se elimina el 10 ene»; con varias, la fecha es la de la primera que vence. */
+  readonly deletionsDetail = computed(() => {
+    const pending = this.pendingDeletions();
+    const first = pending[0]?.supresionEn;
+    if (!first) return this.names(pending);
+    const date = formatLocalDayMonth(first);
+    return pending.length === 1
+      ? `${this.names(pending)} · ${$localize`se elimina el ${date}:date:`}`
+      : `${this.names(pending)} · ${$localize`la primera se elimina el ${date}:date:`}`;
+  });
+
   /**
-   * Los pendientes se pintan cuando han respondido (bien o mal) las tres fuentes; mientras tanto,
-   * skeleton. Una fuente caída no impide pintar las otras: su error ya se ve en su tarjeta.
+   * Los pendientes se pintan cuando han respondido (bien o mal) todas sus fuentes; mientras tanto,
+   * skeleton. Una fuente caída no impide pintar las otras.
    */
   readonly attentionReady = computed(
     () =>
-      (this.coaches() !== undefined || this.coachesFailed()) &&
+      (this.accounts() !== undefined || this.accountsFailed()) &&
       (this.students() !== undefined || this.studentsFailed()) &&
-      (this.groups() !== undefined || this.groupsFailed()),
+      (this.groups() !== undefined || this.groupsFailed()) &&
+      (this.suggestions() !== undefined || this.suggestionsFailed()),
   );
+
+  readonly mergeSuggestions = computed(() => this.suggestions() ?? []);
 
   readonly attentionCount = computed(
     () =>
-      (this.groupsWithoutCoach().length > 0 ? 1 : 0) +
-      (this.invitedCoaches().length > 0 ? 1 : 0) +
-      (this.invitedStudents().length > 0 ? 1 : 0),
+      [
+        this.groupsWithoutCoach(),
+        this.pendingInvitations(),
+        this.invitedStudents(),
+        this.mergeSuggestions(),
+        this.pendingDeletions(),
+      ].filter((items) => items.length > 0).length,
   );
 
   readonly anySourceFailed = computed(
-    () => this.coachesFailed() || this.studentsFailed() || this.groupsFailed(),
+    () =>
+      this.accountsFailed() ||
+      this.studentsFailed() ||
+      this.groupsFailed() ||
+      this.suggestionsFailed(),
   );
 
   /** Los cuatro grupos con la actividad más antigua; los que nunca han tenido actividad, primero. */
@@ -595,13 +709,25 @@ export class AdminHomeComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCoaches();
+    this.loadAccounts();
     this.loadStudents();
     this.loadGroupsAndActivity();
+    this.loadMergeSuggestions();
     this.loadTaxonomy();
   }
 
   // Flechas y no métodos: se pasan como `retry` al bloque de error y tienen que conservar `this`.
   readonly loadCoaches = (): void => this.run(this.coachService.load(), this.coachesFailed);
+  readonly loadAccounts = (): void =>
+    this.run(
+      this.coachService.listAccounts().pipe(tap((list) => this.accounts.set(list))),
+      this.accountsFailed,
+    );
+  readonly loadMergeSuggestions = (): void =>
+    this.run(
+      this.groupService.loadMergeSuggestions().pipe(tap((list) => this.suggestions.set(list))),
+      this.suggestionsFailed,
+    );
   readonly loadStudents = (): void => this.run(this.studentService.load(), this.studentsFailed);
   readonly loadTaxonomy = (): void => this.run(this.taxonomyService.load(), this.taxonomyFailed);
   readonly loadGroupsAndActivity = (): void => {

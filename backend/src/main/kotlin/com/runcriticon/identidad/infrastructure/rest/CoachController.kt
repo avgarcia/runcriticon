@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.time.ZoneOffset
 import java.util.UUID
 import com.runcriticon.identidad.application.usecases.coach.CoachSummary as CoachSummaryDto
 
@@ -79,4 +80,6 @@ private fun CoachSummaryDto.toResponse(): CoachSummary =
                 UserStatus.DESACTIVADO -> CoachSummary.Estado.DESACTIVADO
                 UserStatus.BAJA -> CoachSummary.Estado.BAJA
             },
+        invitacionEnviadaEn = invitationSentAt?.atOffset(ZoneOffset.UTC),
+        supresionEn = deletionDueAt?.atOffset(ZoneOffset.UTC),
     )

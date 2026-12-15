@@ -9,6 +9,7 @@ import { GroupMemberOrigin } from '../api/generated/models/group-member-origin';
 import { GroupMembersResponse } from '../api/generated/models/group-members-response';
 import { GroupResponse } from '../api/generated/models/group-response';
 import { GroupSummaryResponse } from '../api/generated/models/group-summary-response';
+import { MergeSuggestionResponse } from '../api/generated/models/merge-suggestion-response';
 
 /** Grupos del club tal y como los devuelve el backend (alias de los modelos generados). */
 export type GroupSummary = GroupSummaryResponse;
@@ -16,6 +17,7 @@ export type GroupMembers = GroupMembersResponse;
 export type Group = GroupResponse;
 export type GroupDetail = GroupDetailResponse;
 export type GroupCoaches = GroupCoachesResponse;
+export type MergeSuggestion = MergeSuggestionResponse;
 export type { GroupMemberOrigin };
 
 /**
@@ -40,6 +42,11 @@ export class GroupService {
       map((response) => response.grupos),
       tap((grupos) => this.currentGroups.set(grupos)),
     );
+  }
+
+  /** Sugerencias de fusión activas del club (grupos muy pequeños o casi iguales), más recientes primero. */
+  loadMergeSuggestions(): Observable<MergeSuggestion[]> {
+    return from(this.api.listarSugerenciasDeFusion()).pipe(map((response) => response.sugerencias));
   }
 
   /**

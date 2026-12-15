@@ -3086,6 +3086,20 @@ components:
             Estado de la cuenta. `BAJA`: el admin decidió suprimirla y corren los 30 días de gracia;
             no puede entrar
           example: ACTIVO
+        invitacionEnviadaEn:
+          type: string
+          format: date-time
+          description: |
+            Cuándo se envió la última invitación (la reinvitación cuenta como envío nuevo). Solo
+            viene en estado `INVITADO`; en los demás estados la invitación ya no está pendiente.
+          example: '2026-12-05T09:30:00Z'
+        supresionEn:
+          type: string
+          format: date-time
+          description: |
+            Cuándo termina el periodo de gracia y la cuenta se suprime: 30 días después de que el
+            admin la diera de baja. Solo viene en estado `BAJA`.
+          example: '2027-01-10T09:30:00Z'
 
     CoachWorkloadsResponse:
       type: object

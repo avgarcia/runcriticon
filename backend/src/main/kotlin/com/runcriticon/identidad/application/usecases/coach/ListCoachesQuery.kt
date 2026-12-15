@@ -4,8 +4,10 @@ import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import com.runcriticon.identidad.application.IdentidadAccessAuditor
+import com.runcriticon.identidad.application.ports.outbound.persistence.InvitationRepository
 import com.runcriticon.identidad.application.ports.outbound.persistence.UserRepository
 import com.runcriticon.identidad.domain.errors.IdentidadError
+import com.runcriticon.identidad.domain.user.UserStatus
 import com.runcriticon.shared.application.annotations.ApplicationService
 import com.runcriticon.shared.autorizacion.AuthorizationMatrix
 import com.runcriticon.shared.autorizacion.model.Action
@@ -23,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional
 @ApplicationService
 class ListCoachesQuery(
     private val userRepository: UserRepository,
+    private val invitationRepository: InvitationRepository,
     private val auditor: IdentidadAccessAuditor,
 ) {
     @Transactional
@@ -32,15 +35,20 @@ class ListCoachesQuery(
                 auditor.denegado(actor, Resource.COACH, Action.LIST)
                 IdentidadError.Forbidden
             }
-            userRepository
-                .listByClubAndRole(ClubId.of(actor.clubId), Role.ENTRENADOR)
-                .map { user ->
-                    CoachSummary(
-                        id = user.id.value,
-                        name = user.name,
-                        email = user.email.value,
-                        status = user.status,
-                    )
-                }
+            val clubId = ClubId.of(actor.clubId)
+            val coaches = userRepository.listByClubAndRole(clubId, Role.ENTRENADOR)
+            // Solo se buscan invitaciones de los que aún no la han aceptado, y en una consulta para todos.
+            val pendingIds = coaches.filter { it.status == UserStatus.INVITADO }.map { it.id }
+            val invitationSentAt = invitationRepository.findLatestIssuedAtByUserIds(clubId, pendingIds)
+            coaches.map { user ->
+                CoachSummary(
+                    id = user.id.value,
+                    name = user.name,
+                    email = user.email.value,
+                    status = user.status,
+                    invitationSentAt = invitationSentAt[user.id],
+                    deletionDueAt = user.deletionDueAt(),
+                )
+            }
         }
 }

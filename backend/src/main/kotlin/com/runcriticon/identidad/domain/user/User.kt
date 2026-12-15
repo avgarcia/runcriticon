@@ -121,6 +121,10 @@ data class User(
         )
     }
 
+    /** Cuándo se suprime la cuenta si sigue en baja: [DELETION_GRACE] después de marcarla. Nulo fuera de `BAJA`. */
+    fun deletionDueAt(): Instant? =
+        if (status == UserStatus.BAJA) checkNotNull(markedForDeletionAt).plus(DELETION_GRACE) else null
+
     /** Indica si la cuenta está en baja y ya pasaron los [DELETION_GRACE] desde que se marcó. */
     fun isDeletionGraceExpired(now: Instant): Boolean =
         status == UserStatus.BAJA && checkNotNull(markedForDeletionAt).plus(DELETION_GRACE).isBefore(now)
