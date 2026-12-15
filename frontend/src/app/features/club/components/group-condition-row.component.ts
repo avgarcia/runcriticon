@@ -46,7 +46,7 @@ export interface GroupCondition {
         <hlm-select-trigger [buttonId]="axisTriggerId()">
           <hlm-select-value placeholder="Elige un eje" i18n-placeholder />
         </hlm-select-trigger>
-        <hlm-select-content label="Ejes disponibles" i18n-label>
+        <hlm-select-content *hlmSelectPortal label="Ejes disponibles" i18n-label>
           @for (axis of selectableAxes(); track axis.id) {
             <hlm-select-item [value]="axis.id">{{ axis.nombre }}</hlm-select-item>
           }
@@ -81,7 +81,7 @@ export interface GroupCondition {
         <hlm-select-trigger [buttonId]="valueTriggerId()">
           <hlm-select-value placeholder="Elige un valor" i18n-placeholder />
         </hlm-select-trigger>
-        <hlm-select-content label="Valores del eje" i18n-label>
+        <hlm-select-content *hlmSelectPortal label="Valores del eje" i18n-label>
           @for (value of assignableValues(); track value.id) {
             <hlm-select-item [value]="value.id">{{ value.valor }}</hlm-select-item>
           }

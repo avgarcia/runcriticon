@@ -109,7 +109,7 @@ export interface RaceValueDialogData {
           <hlm-select-trigger [buttonId]="distanceTriggerId">
             <hlm-select-value placeholder="Distancia" i18n-placeholder />
           </hlm-select-trigger>
-          <hlm-select-content label="Distancias disponibles" i18n-label>
+          <hlm-select-content *hlmSelectPortal label="Distancias disponibles" i18n-label>
             @for (distance of distances; track distance.value) {
               <hlm-select-item [value]="distance.value">{{ distance.label }}</hlm-select-item>
             }
