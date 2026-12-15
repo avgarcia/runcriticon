@@ -92,8 +92,12 @@ describe('MyProfileComponent', () => {
     expect(input('nombre').value).toBe('Laura Gómez');
     expect(input('email').value).toBe('laura@club.local');
     expect(input('email').readOnly).toBe(true);
-    expect(input('rol').value).toBe('Administración del club');
-    expect(input('club').value).toBe('Club Atletismo Pinares');
+    const rol = root.querySelector('#rol') as HTMLButtonElement;
+    const clubSelect = root.querySelector('#club') as HTMLButtonElement;
+    expect(rol.textContent?.trim()).toBe('Administración del club');
+    expect(rol.disabled).toBe(true);
+    expect(clubSelect.textContent?.trim()).toBe('Club Atletismo Pinares');
+    expect(clubSelect.disabled).toBe(true);
   });
 
   it('el admin guarda su nombre y se avisa con un toast', async () => {
@@ -162,17 +166,14 @@ describe('MyProfileComponent', () => {
     );
   });
 
-  it('valida en cliente la longitud mínima y la repetición', async () => {
+  it('muestra el medidor de requisitos y no deja enviar sin cumplirlos', async () => {
     await crear();
 
     type('pwd-nueva', 'corta');
     type('pwd-repite', 'otra');
 
-    expect(root.querySelector('#pwd-nueva-error')?.textContent?.trim()).toBe(
-      'La contraseña nueva debe tener al menos 12 caracteres.',
-    );
-    expect(root.querySelector('#pwd-repite-error')?.textContent?.trim()).toBe(
-      'Las contraseñas no coinciden.',
+    expect(root.querySelector('rc-password-strength')?.textContent).toContain(
+      'Al menos 12 caracteres',
     );
     const boton = Array.from(root.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Cambiar contraseña'),

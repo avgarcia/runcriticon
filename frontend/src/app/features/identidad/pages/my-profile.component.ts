@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,7 +18,9 @@ import {
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
+import { PasswordStrengthComponent } from '../../../shared/password-strength/password-strength.component';
 import { ClubService } from '../../../core/club.service';
 import { PermissionsService } from '../../../core/permissions.service';
 import { SessionService } from '../../../core/session.service';
@@ -45,7 +48,9 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
  * - **Nombre**: editable solo con `PROFILE:UPDATE` (hoy, el ADMIN). Al entrenador se le muestra de
  *   solo lectura: su nombre está replicado en otros módulos y no hay evento que propague el cambio.
  *   Al guardar, el servicio refresca la sesión y la barra superior lo muestra sin recargar.
- * - **Email, rol y club**: solo lectura. El email es la identidad de acceso.
+ * - **Email**: solo lectura; es la identidad de acceso.
+ * - **Rol y club**: desplegables deshabilitados que enseñan los valores posibles con el actual
+ *   seleccionado; no hay operación para cambiarlos.
  * - **Contraseña**: cualquier rol. El backend cierra las demás sesiones y deja abierta esta. Una
  *   contraseña actual incorrecta vuelve como 400 sobre `currentPassword` (no 401, que llevaría al
  *   login) y se pinta bajo su campo.
@@ -53,7 +58,15 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'rc-my-profile',
   standalone: true,
-  imports: [ReactiveFormsModule, HlmButton, HlmInput, HlmLabel, HlmSpinner],
+  imports: [
+    ReactiveFormsModule,
+    HlmButton,
+    HlmInput,
+    HlmLabel,
+    HlmSpinner,
+    ...HlmSelectImports,
+    PasswordStrengthComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="max-w-2xl">
@@ -107,14 +120,44 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
               </p>
             </div>
 
+            <!--
+              Desplegables deshabilitados a propósito: enseñan los valores posibles, pero nadie
+              cambia su propio rol (rol único por usuario, ADR-0003) y el club es uno solo.
+            -->
             <div class="grid gap-4 sm:grid-cols-2">
               <div class="flex flex-col gap-1.5">
                 <label hlmLabel for="rol" i18n>Rol</label>
-                <input hlmInput id="rol" [value]="roleLabel()" readonly />
+                <hlm-select
+                  [value]="session()?.role ?? ''"
+                  [itemToString]="roleToString"
+                  [disabled]="true"
+                >
+                  <hlm-select-trigger class="w-full" [buttonId]="'rol'">
+                    <hlm-select-value />
+                  </hlm-select-trigger>
+                  <hlm-select-content *hlmSelectPortal label="Rol" i18n-label>
+                    @for (role of roles; track role.value) {
+                      <hlm-select-item [value]="role.value">{{ role.label }}</hlm-select-item>
+                    }
+                  </hlm-select-content>
+                </hlm-select>
               </div>
               <div class="flex flex-col gap-1.5">
                 <label hlmLabel for="club" i18n>Club</label>
-                <input hlmInput id="club" [value]="club()?.nombre ?? ''" readonly />
+                <hlm-select
+                  [value]="club()?.id ?? ''"
+                  [itemToString]="clubToString"
+                  [disabled]="true"
+                >
+                  <hlm-select-trigger class="w-full" [buttonId]="'club'">
+                    <hlm-select-value />
+                  </hlm-select-trigger>
+                  <hlm-select-content *hlmSelectPortal label="Club" i18n-label>
+                    @if (club(); as c) {
+                      <hlm-select-item [value]="c.id">{{ c.nombre }}</hlm-select-item>
+                    }
+                  </hlm-select-content>
+                </hlm-select>
               </div>
             </div>
 
@@ -174,10 +217,12 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
                 type="password"
                 formControlName="newPassword"
                 autocomplete="new-password"
-                [attr.aria-invalid]="newPasswordError() ? true : null"
-                [attr.aria-describedby]="newPasswordError() ? 'pwd-nueva-error' : 'pwd-ayuda'"
+                [attr.aria-invalid]="newPasswordBackendError() ? true : null"
+                [attr.aria-describedby]="
+                  newPasswordBackendError() ? 'pwd-nueva-error' : 'pwd-ayuda'
+                "
               />
-              @if (newPasswordError(); as error) {
+              @if (newPasswordBackendError(); as error) {
                 <p id="pwd-nueva-error" class="text-xs text-danger">{{ error }}</p>
               } @else {
                 <p id="pwd-ayuda" class="text-xs text-muted-foreground" i18n>
@@ -195,15 +240,10 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
                 type="password"
                 formControlName="repeat"
                 autocomplete="new-password"
-                [attr.aria-invalid]="mismatch() ? true : null"
-                [attr.aria-describedby]="mismatch() ? 'pwd-repite-error' : null"
               />
-              @if (mismatch()) {
-                <p id="pwd-repite-error" class="text-xs text-danger" i18n>
-                  Las contraseñas no coinciden.
-                </p>
-              }
             </div>
+
+            <rc-password-strength [password]="newPasswordValue()" [confirm]="repeatValue()" />
 
             @if (passwordError(); as error) {
               <p class="text-sm text-danger" role="alert">{{ error }}</p>
@@ -240,7 +280,6 @@ export class MyProfileComponent {
   readonly currentPasswordError = signal<string | null>(null);
   readonly newPasswordBackendError = signal<string | null>(null);
   readonly passwordError = signal<string | null>(null);
-  private readonly passwordTouched = signal(0);
 
   readonly nameForm = this.fb.nonNullable.group({
     // Espeja el contrato (`Nombre`: 1–200).
@@ -256,16 +295,15 @@ export class MyProfileComponent {
     { validators: passwordsMatch },
   );
 
-  readonly roleLabel = computed(() => {
-    switch (this.session()?.role) {
-      case 'ADMIN':
-        return $localize`Administración del club`;
-      case 'ENTRENADOR':
-        return $localize`Entrenador`;
-      default:
-        return '';
-    }
-  });
+  readonly roles = [
+    { value: 'ADMIN', label: $localize`Administración del club` },
+    { value: 'ENTRENADOR', label: $localize`Entrenador` },
+    { value: 'ALUMNO', label: $localize`Alumno` },
+  ];
+
+  readonly roleToString = (value: string) =>
+    this.roles.find((role) => role.value === value)?.label ?? '';
+  readonly clubToString = () => this.club()?.nombre ?? '';
 
   constructor() {
     // La sesión ya está cargada (la exige el guard), pero se sincroniza con un effect para recoger
@@ -277,28 +315,16 @@ export class MyProfileComponent {
         this.nameForm.markAsPristine();
       }
     });
-    this.passwordForm.valueChanges.subscribe(() => this.passwordTouched.update((n) => n + 1));
   }
 
   readonly nameError = computed(() => this.nameBackendError());
 
-  /** Error de longitud en cliente, o el que devuelva el backend por la política. */
-  readonly newPasswordError = computed(() => {
-    this.passwordTouched();
-    const control = this.passwordForm.controls.newPassword;
-    if (this.newPasswordBackendError()) return this.newPasswordBackendError();
-    if (control.dirty && control.hasError('minlength')) {
-      return $localize`La contraseña nueva debe tener al menos 12 caracteres.`;
-    }
-    if (control.hasError('maxlength')) {
-      return $localize`La contraseña nueva no puede pasar de 128 caracteres.`;
-    }
-    return null;
+  /** Valores en vivo para el medidor de requisitos (mismo que activación y caducidad). */
+  readonly newPasswordValue = toSignal(this.passwordForm.controls.newPassword.valueChanges, {
+    initialValue: '',
   });
-
-  readonly mismatch = computed(() => {
-    this.passwordTouched();
-    return this.passwordForm.hasError('mismatch');
+  readonly repeatValue = toSignal(this.passwordForm.controls.repeat.valueChanges, {
+    initialValue: '',
   });
 
   saveName(): void {
