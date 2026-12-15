@@ -65,7 +65,7 @@ export interface BulkTagDialogData {
           <hlm-select-trigger [buttonId]="'bulk-tag-eje'">
             <hlm-select-value placeholder="Selecciona un eje" i18n-placeholder />
           </hlm-select-trigger>
-          <hlm-select-content label="Eje" i18n-label>
+          <hlm-select-content *hlmSelectPortal label="Eje" i18n-label>
             @for (axis of data.axes; track axis.id) {
               <hlm-select-item [value]="axis.id">{{ axis.nombre }}</hlm-select-item>
             }
@@ -84,7 +84,7 @@ export interface BulkTagDialogData {
           <hlm-select-trigger [buttonId]="'bulk-tag-valor'">
             <hlm-select-value placeholder="Selecciona un valor" i18n-placeholder />
           </hlm-select-trigger>
-          <hlm-select-content label="Valor" i18n-label>
+          <hlm-select-content *hlmSelectPortal label="Valor" i18n-label>
             @for (value of selectedAxis()?.valores ?? []; track value.id) {
               <hlm-select-item [value]="value.id">{{ valueOptionLabel(value) }}</hlm-select-item>
             }

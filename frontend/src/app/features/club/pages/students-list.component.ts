@@ -91,15 +91,25 @@ interface ActiveFilterChip {
               @for (axis of loadedAxes; track axis.id) {
                 <label class="sr-only" [for]="axisTriggerId(axis.id)">{{ axis.nombre }}</label>
                 <hlm-select
-                  class="min-w-[150px]"
                   [value]="selected().get(axis.id) ?? ''"
                   [itemToString]="axisValueToString(axis)"
                   (valueChange)="selectAxisValue(axis.id, $event)"
                 >
-                  <hlm-select-trigger [buttonId]="axisTriggerId(axis.id)">
+                  <!--
+                    Píldora de la maqueta: borde neutro en reposo; con valor elegido se rellena del
+                    primario suave y muestra «eje: valor», igual que el chip de abajo.
+                  -->
+                  <hlm-select-trigger
+                    [buttonId]="axisTriggerId(axis.id)"
+                    [class]="
+                      selected().has(axis.id)
+                        ? 'rounded-full border-primary-soft bg-primary-soft px-3.5 text-[13px] font-semibold text-primary hover:bg-primary-soft [&_ng-icon]:text-primary'
+                        : 'rounded-full bg-card px-3.5 text-[13px] hover:bg-muted'
+                    "
+                  >
                     <hlm-select-value [placeholder]="axis.nombre" />
                   </hlm-select-trigger>
-                  <hlm-select-content [label]="axis.nombre">
+                  <hlm-select-content *hlmSelectPortal [label]="axis.nombre">
                     @for (value of axis.valores; track value.id) {
                       <hlm-select-item [value]="value.id">{{ value.valor }}</hlm-select-item>
                     }
@@ -110,25 +120,33 @@ interface ActiveFilterChip {
 
             @if (activeChips().length > 0) {
               <div
-                class="mb-4 flex flex-wrap items-center gap-2"
+                class="mb-4 flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted-foreground"
                 role="group"
                 aria-label="Filtros activos"
                 i18n-aria-label
               >
+                <span aria-hidden="true" i18n>Filtros activos:</span>
                 @for (chip of activeChips(); track chip.tagId) {
-                  <span hlmBadge>
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full bg-primary-soft py-1 pl-3 pr-1.5 font-semibold text-primary"
+                  >
                     {{ chip.label }}
                     <button
                       type="button"
-                      class="ml-1 cursor-pointer"
+                      class="flex size-5 cursor-pointer items-center justify-center rounded-full opacity-70 hover:bg-primary/10 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-primary"
                       (click)="clearAxis(chip.tagId)"
                       [attr.aria-label]="removeFilterLabel(chip.label)"
                     >
-                      ×
+                      <span aria-hidden="true">✕</span>
                     </button>
                   </span>
                 }
-                <button hlmBtn variant="ghost" size="sm" (click)="clearAllFilters()" i18n>
+                <button
+                  type="button"
+                  class="cursor-pointer rounded-md px-2 py-1 font-semibold text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+                  (click)="clearAllFilters()"
+                  i18n
+                >
                   Limpiar filtros
                 </button>
               </div>
@@ -511,8 +529,10 @@ export class StudentsListComponent implements OnInit {
 
   readonly axisValueToString =
     (axis: TagKey) =>
-    (valueId: unknown): string =>
-      axis.valores.find((value) => value.id === valueId)?.valor ?? '';
+    (valueId: unknown): string => {
+      const valor = axis.valores.find((value) => value.id === valueId)?.valor;
+      return valor ? `${axis.nombre}: ${valor}` : '';
+    };
 
   removeFilterLabel(label: string): string {
     return $localize`Quitar filtro ${label}:filtro:`;

@@ -66,7 +66,7 @@ export interface EditStudentTagsData {
               <hlm-select-trigger [buttonId]="axisTriggerId(axis.id)">
                 <hlm-select-value placeholder="Sin valor" i18n-placeholder />
               </hlm-select-trigger>
-              <hlm-select-content [label]="axis.nombre">
+              <hlm-select-content *hlmSelectPortal [label]="axis.nombre">
                 @for (value of axis.valores; track value.id) {
                   <hlm-select-item [value]="value.id">{{
                     valueOptionLabel(value)
