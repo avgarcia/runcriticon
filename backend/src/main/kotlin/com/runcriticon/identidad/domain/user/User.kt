@@ -1,5 +1,9 @@
 package com.runcriticon.identidad.domain.user
 
+import arrow.core.Either
+import arrow.core.raise.either
+import arrow.core.raise.ensure
+import com.runcriticon.identidad.domain.errors.IdentidadError
 import com.runcriticon.shared.autorizacion.model.Role
 import com.runcriticon.shared.tenancy.ClubId
 import java.time.Duration
@@ -75,6 +79,18 @@ data class User(
     }
 
     /**
+     * Cambia el nombre de la persona. Invariantes: no vacío tras `trim` y máximo [MAX_NAME_LENGTH] caracteres,
+     * coherente con el schema `Nombre` del contrato OpenAPI.
+     */
+    fun rename(newName: String): Either<IdentidadError, User> =
+        either {
+            val trimmed = newName.trim()
+            ensure(trimmed.isNotEmpty()) { IdentidadError.InvalidInput("nombre", "blank") }
+            ensure(trimmed.length <= MAX_NAME_LENGTH) { IdentidadError.InvalidInput("nombre", "too_long") }
+            copy(name = trimmed)
+        }
+
+    /**
      * Sustituye el hash por uno recalculado con los parámetros vigentes. NO toca [passwordUpdatedAt]: la contraseña es
      * la misma, solo cambia su encoding; reiniciar el reloj de caducidad alargaría la vida de una contraseña vieja.
      */
@@ -130,6 +146,9 @@ data class User(
         status == UserStatus.BAJA && checkNotNull(markedForDeletionAt).plus(DELETION_GRACE).isBefore(now)
 
     companion object {
+        /** Longitud máxima del nombre (schema `Nombre` del contrato). */
+        const val MAX_NAME_LENGTH: Int = 200
+
         /** Caducidad de la contraseña: 90 días desde que se fijó por última vez. */
         val DEFAULT_PASSWORD_MAX_AGE: Duration = Duration.ofDays(90)
 

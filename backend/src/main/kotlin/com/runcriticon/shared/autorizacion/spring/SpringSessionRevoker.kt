@@ -4,6 +4,7 @@ import com.runcriticon.shared.autorizacion.SessionRevoker
 import org.springframework.session.FindByIndexNameSessionRepository
 import org.springframework.session.Session
 import org.springframework.stereotype.Component
+import org.springframework.web.context.request.RequestContextHolder
 import java.util.UUID
 
 /**
@@ -25,6 +26,20 @@ class SpringSessionRevoker(
         sessionRepository
             .findByPrincipalName(userId.toString())
             .keys
+            .forEach(sessionRepository::deleteById)
+    }
+
+    /**
+     * La sesión en curso se identifica por `RequestAttributes.sessionId`: la petición que ve el `DispatcherServlet` ya
+     * viene envuelta por el filtro de Spring Session, así que ese id es el de la fila del almacén JDBC. Fuera de una
+     * petición falla (`IllegalStateException`) en vez de revocarlo todo.
+     */
+    override fun revokeAllButCurrent(userId: UUID) {
+        val currentSessionId = RequestContextHolder.currentRequestAttributes().sessionId
+        sessionRepository
+            .findByPrincipalName(userId.toString())
+            .keys
+            .filter { it != currentSessionId }
             .forEach(sessionRepository::deleteById)
     }
 }

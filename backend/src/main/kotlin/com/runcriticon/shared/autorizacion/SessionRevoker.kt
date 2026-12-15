@@ -15,4 +15,10 @@ import java.util.UUID
 interface SessionRevoker {
     /** Invalida todas las sesiones activas del usuario indicado (borra sus filas de Spring Session). */
     fun revokeAll(userId: UUID)
+
+    /**
+     * Invalida todas las sesiones activas del usuario salvo la de la petición en curso: el cambio voluntario de
+     * contraseña cierra las demás sin echar a quien lo hace. Solo tiene sentido dentro de una petición HTTP con sesión.
+     */
+    fun revokeAllButCurrent(userId: UUID)
 }
