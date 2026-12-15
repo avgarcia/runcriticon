@@ -28,6 +28,7 @@ Doble clic en cualquier `.html` desde el explorador de archivos, o servir el dir
 | [`editor-taxonomia.html`](editor-taxonomia.html) | Spec 02 — editor de tags del club | Master-detail. Tag `objetivo` con metadata (fecha + distancia), badge de carrera pasada. |
 | [`alta-alumnos.html`](alta-alumnos.html) | Spec 03 — gestión de alumnos | Tabla con filtros pill, chips de tags, bulk-bar flotante. Side sheet de alta individual abierto a la derecha con multi-pills para objetivos. |
 | [`salud-del-club.html`](salud-del-club.html) | Spec 09 — vista de salud del club (M16) | **Recortada al AC del ticket**: tabla de 4 columnas (grupo, alumnos, entrenador, última actividad) con el estado "sin entrenador" destacado. Sin KPIs, bloque de atención, % de cumplimiento, gráfico de tendencia ni selector de periodo de la spec 09 original. Incluye galería de referencia con los estados sin grupos/cargando/error. |
+| [`navegacion-y-perfil.html`](navegacion-y-perfil.html) | Shell autenticado (ADMIN y ENTRENADOR) y «Mi perfil» | Menú de usuario desplegable desde el avatar («Mi perfil», «Cerrar sesión»), menú lateral agrupado por áreas con iconos y una sola entrada «Entrenadores» con pestañas Cuentas/Carga. «Mi perfil» edita el nombre y cambia la contraseña; el email no se edita. |
 
 ### Alumno (mobile-first)
 
