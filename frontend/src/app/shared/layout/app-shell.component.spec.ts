@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { Router, provideRouter } from '@angular/router';
+import { Router, Routes, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AppShellComponent } from './app-shell.component';
 import { Club, ClubService } from '../../core/club.service';
@@ -41,11 +41,11 @@ describe('AppShellComponent', () => {
 
   // El Router va real (no mockeado): routerLink y routerLinkActive leen su routerState, y con un
   // doble se rompe el render entero del nav.
-  async function crear(): Promise<void> {
+  async function crear(routes: Routes = []): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [AppShellComponent],
       providers: [
-        provideRouter([]),
+        provideRouter(routes),
         { provide: SessionService, useValue: sessionMock },
         { provide: ClubService, useValue: clubMock },
         { provide: TaxonomyService, useValue: taxonomyMock },
@@ -99,7 +99,7 @@ describe('AppShellComponent', () => {
     expect(root.textContent).not.toContain('ADMIN');
     expect(root.textContent).toContain('LG');
     expect(
-      root.querySelector('[aria-label="Sesión de Laura Gómez (Administración del club)"]'),
+      root.querySelector('[aria-label="Menú de Laura Gómez (Administración del club)"]'),
     ).not.toBeNull();
   });
 
@@ -221,17 +221,62 @@ describe('AppShellComponent', () => {
     expect(coachMock.reset).toHaveBeenCalled();
   });
 
-  it('muestra Carga de entrenadores a quien tiene COACH:LIST', async () => {
+  it('el bloque de usuario abre un menú con Mi perfil y Cerrar sesión', async () => {
+    session.set({
+      userId: 'u-1',
+      clubId: 'club-1',
+      role: 'ADMIN',
+      nombre: 'Laura Gómez',
+      email: 'laura@club.local',
+    });
     await crear();
+    const trigger = fixture.nativeElement.querySelector(
+      '[data-testid="user-menu-trigger"]',
+    ) as HTMLButtonElement;
 
-    expect(fixture.nativeElement.textContent).toContain('Carga de entrenadores');
-    expect(permissionsMock.can).toHaveBeenCalledWith('COACH', 'LIST');
+    trigger.click();
+    fixture.detectChanges();
+
+    const items = Array.from(document.querySelectorAll('[role="menuitem"]')).map((el) =>
+      el.textContent?.trim(),
+    );
+    expect(items).toEqual(['Mi perfil', 'Cerrar sesión']);
+    expect(document.body.textContent).toContain('laura@club.local');
+    expect(fixture.nativeElement.textContent).not.toContain('Cerrar sesión');
   });
 
-  it('sin COACH:LIST no aparece la entrada de Carga de entrenadores', async () => {
-    permissionsMock.can.mockReturnValue(false);
+  it('agrupa el menú lateral en Seguimiento, Personas y Club', async () => {
     await crear();
+    const nav: HTMLElement = fixture.nativeElement.querySelector('nav[aria-label="Principal"]');
 
-    expect(fixture.nativeElement.textContent).not.toContain('Carga de entrenadores');
+    const texto = nav.textContent ?? '';
+    expect(texto.indexOf('Seguimiento')).toBeLessThan(texto.indexOf('Personas'));
+    expect(texto.indexOf('Personas')).toBeLessThan(texto.indexOf('Club'));
+    expect(texto).not.toContain('Carga de entrenadores');
+  });
+
+  it('no pinta una sección sin entradas visibles para el rol', async () => {
+    session.set({ userId: 'u-2', clubId: 'club-1', role: 'ENTRENADOR', nombre: 'Pablo Ruiz' });
+    permissionsMock.can.mockImplementation(
+      (resource: string) => resource === 'STUDENT' || resource === 'GROUP',
+    );
+    await crear();
+    const texto = fixture.nativeElement.querySelector('nav[aria-label="Principal"]').textContent;
+
+    expect(texto).toContain('Personas');
+    expect(texto).not.toContain('Seguimiento');
+    expect(texto).not.toContain('Club');
+  });
+
+  it('Entrenadores queda activa también en la pestaña de carga', async () => {
+    await crear([{ path: 'club/entrenadores', children: [] }]);
+
+    await TestBed.inject(Router).navigateByUrl('/club/entrenadores');
+    fixture.detectChanges();
+
+    const activo: HTMLElement = fixture.nativeElement.querySelector(
+      'nav[aria-label="Principal"] a[aria-current="page"]',
+    );
+    expect(activo.textContent?.trim()).toBe('Entrenadores');
   });
 });

@@ -3,6 +3,7 @@ import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSkeleton } from '@spartan-ng/helm/skeleton';
 import { CoachService, CoachWorkload } from '../../../core/coach.service';
+import { CoachesTabsComponent } from '../../../shared/coaches-tabs/coaches-tabs.component';
 
 /**
  * Entrenadores del club con su carga: quién lleva qué grupos y cuántos alumnos suman, para
@@ -18,10 +19,11 @@ import { CoachService, CoachWorkload } from '../../../core/coach.service';
 @Component({
   selector: 'rc-coaches-list',
   standalone: true,
-  imports: [HlmBadge, HlmButton, HlmSkeleton],
+  imports: [HlmBadge, HlmButton, HlmSkeleton, CoachesTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-5xl">
+      <rc-coaches-tabs />
       <div class="mb-6">
         <h1 class="text-2xl font-semibold tracking-[-0.3px]" i18n>Carga de entrenadores</h1>
         <p class="mt-1 max-w-[560px] text-sm text-muted-foreground" i18n>

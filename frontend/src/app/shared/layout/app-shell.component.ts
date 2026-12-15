@@ -1,6 +1,22 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { HlmButton } from '@spartan-ng/helm/button';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideActivity,
+  lucideBell,
+  lucideChevronDown,
+  lucideHouse,
+  lucideLayers,
+  lucideLogOut,
+  lucideSettings,
+  lucideTag,
+  lucideUser,
+  lucideUserCheck,
+  lucideUsers,
+} from '@ng-icons/lucide';
+import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
+import { filter, map } from 'rxjs';
 import { ClubService } from '../../core/club.service';
 import { CoachService } from '../../core/coach.service';
 import { GroupService } from '../../core/group.service';
@@ -10,27 +26,57 @@ import { StudentService } from '../../core/student.service';
 import { TaxonomyService } from '../../core/taxonomy.service';
 import { initialsOf } from './initials';
 
+/** Entrada del menú lateral. `match` son los prefijos de URL que la marcan como activa. */
+interface NavItem {
+  readonly label: string;
+  readonly link: string;
+  readonly icon: string;
+  readonly match: readonly string[];
+}
+
+interface NavSection {
+  readonly title: string | null;
+  readonly items: readonly NavItem[];
+}
+
 /**
- * Shell de la app autenticada (maqueta `docs/diseno/editor-taxonomia.html`): barra superior con
- * marca, nombre del club y avatar, más navegación lateral. Envuelve como ruta padre a todas las
- * pantallas con sesión; las de acceso (login, activación, magic link, reseteo) quedan fuera y por
- * eso no lo ven.
+ * Shell de la app autenticada (maqueta `docs/diseno/navegacion-y-perfil.html`): barra superior con
+ * marca, nombre del club y menú de usuario, más navegación lateral agrupada. Envuelve como ruta
+ * padre a todas las pantallas con sesión de gestión; las de acceso quedan fuera y no lo ven.
  *
- * Qué se oculta y con qué criterio: «Taxonomía» y «Ajustes del club» van por permiso
- * (`TAXONOMY:MANAGE` y `CLUB:UPDATE`), que son claves que expone la matriz — para la taxonomía se
- * usa `MANAGE` y no `LIST` porque el entrenador también tiene `LIST` y esta pantalla es el editor
- * del admin. «Alumnos» va igual, por `STUDENT:LIST`. «Entrenadores» sigue yendo por rol
- * (`isAdmin()`): no hay ninguna clave de la matriz para gestionar entrenadores (revocar sesiones,
- * desactivar cuenta), es una pantalla exclusiva del admin por diseño, no por permiso. «Carga de
- * entrenadores» es una pantalla distinta (la vista de club sobre la proyección local, con
- * grupos asignados) y sí va por permiso (`COACH:LIST`), que ya existe en la matriz solo para el
- * admin. «Salud del club» va por permiso (`CLUB_HEALTH:LIST`), solo ADMIN. En todos los casos es
- * ayuda de UX: la ruta la protege su guard y el backend re-autoriza.
+ * **Menú de usuario**: el bloque nombre + rol + avatar es el botón que abre el desplegable (helm
+ * dropdown-menu, sobre CDK Menu: teclado y foco de serie) con «Mi perfil» y «Cerrar sesión».
+ *
+ * **Navegación**: secciones Seguimiento / Personas / Club; una sección sin entradas visibles para
+ * el rol no se pinta. Qué se oculta y con qué criterio: «Taxonomía» y «Ajustes del club» van por
+ * permiso (`TAXONOMY:MANAGE` y `CLUB:UPDATE`); para la taxonomía se usa `MANAGE` y no `LIST`
+ * porque el entrenador también tiene `LIST` y esta pantalla es el editor del admin. «Alumnos» va
+ * por `STUDENT:LIST`, «Grupos» por `GROUP:LIST`, «Salud del club» por `CLUB_HEALTH:LIST` y
+ * «Alertas» por `COACH_ALERT:LIST`. «Entrenadores» sigue yendo por rol (`isAdmin()`): no hay
+ * clave de la matriz para gestionar entrenadores, es una pantalla exclusiva del admin por diseño.
+ * Agrupa las cuentas (`/coaches`) y la carga (`/club/entrenadores`), que son pestañas de la misma
+ * entrada; por eso el activo se calcula por prefijo de URL y no con `routerLinkActive`. En todos
+ * los casos es ayuda de UX: la ruta la protege su guard y el backend re-autoriza.
  */
 @Component({
   selector: 'rc-app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, HlmButton],
+  imports: [RouterOutlet, RouterLink, NgIcon, HlmDropdownMenuImports],
+  providers: [
+    provideIcons({
+      lucideActivity,
+      lucideBell,
+      lucideChevronDown,
+      lucideHouse,
+      lucideLayers,
+      lucideLogOut,
+      lucideSettings,
+      lucideTag,
+      lucideUser,
+      lucideUserCheck,
+      lucideUsers,
+    }),
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex min-h-screen flex-col">
@@ -56,146 +102,91 @@ import { initialsOf } from './initials';
               c.nombre
             }}</span>
           }
-          <div
-            class="flex items-center gap-2.5"
-            role="group"
+          <button
+            type="button"
+            class="flex items-center gap-2.5 rounded-full py-1 pl-3 pr-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-expanded:bg-muted"
+            [hlmDropdownMenuTrigger]="userMenu"
+            align="end"
             [attr.aria-label]="sessionAriaLabel()"
+            data-testid="user-menu-trigger"
           >
-            <div class="hidden flex-col items-end leading-tight sm:flex" aria-hidden="true">
+            <span class="hidden flex-col items-end leading-tight sm:flex" aria-hidden="true">
               <span class="text-[13px] font-semibold">{{ session()?.nombre }}</span>
               <span class="text-[11.5px] text-muted-foreground">{{ roleLabel() }}</span>
-            </div>
-            <div
+            </span>
+            <span
               class="flex size-8 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary"
               aria-hidden="true"
             >
               {{ initials() }}
-            </div>
-          </div>
-          <button hlmBtn variant="ghost" size="sm" (click)="close()">
-            <span i18n>Cerrar sesión</span>
+            </span>
+            <ng-icon name="lucideChevronDown" class="text-muted-foreground" size="16" aria-hidden="true" />
           </button>
         </div>
       </header>
+
+      <ng-template #userMenu>
+        <hlm-dropdown-menu class="w-64">
+          <div class="px-2 pb-2 pt-1.5" aria-hidden="true">
+            <p class="text-sm font-semibold">{{ session()?.nombre }}</p>
+            @if (session()?.email; as email) {
+              <p class="truncate text-[12.5px] text-muted-foreground">{{ email }}</p>
+            }
+          </div>
+          <hlm-dropdown-menu-separator />
+          <a hlmDropdownMenuItem routerLink="/mi-perfil">
+            <ng-icon name="lucideUser" size="16" class="text-muted-foreground" aria-hidden="true" />
+            <span i18n>Mi perfil</span>
+          </a>
+          <hlm-dropdown-menu-separator />
+          <button hlmDropdownMenuItem class="text-destructive" (triggered)="close()">
+            <ng-icon name="lucideLogOut" size="16" aria-hidden="true" />
+            <span i18n>Cerrar sesión</span>
+          </button>
+        </hlm-dropdown-menu>
+      </ng-template>
 
       <div
         class="mx-auto grid w-full max-w-[1280px] gap-7 px-6 pb-12 pt-6 lg:grid-cols-[240px_1fr]"
       >
         <!--
-          En pantallas estrechas la navegación pasa a fila desplazable en vez de ocultarse: la
-          maqueta la esconde con display:none, pero es la única navegación de la app y dejarla
-          inalcanzable en móvil incumpliría WCAG 2.1 AA.
+          En pantallas estrechas la navegación pasa a fila desplazable en vez de ocultarse: es la
+          única navegación de la app y dejarla inalcanzable en móvil incumpliría WCAG 2.1 AA. Los
+          títulos de sección solo se ven en escritorio.
         -->
         <nav
           class="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible lg:pt-2"
           aria-label="Principal"
           i18n-aria-label
         >
-          @if (isAdmin()) {
-            <a
-              class="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted"
-              routerLink="/inicio"
-              routerLinkActive="bg-primary-soft font-semibold text-primary"
-              #inicioLink="routerLinkActive"
-              [attr.aria-current]="inicioLink.isActive ? 'page' : null"
-              i18n
-              >Inicio</a
-            >
-          }
-          <div
-            class="hidden px-3 pb-1.5 pt-3.5 text-[11px] font-semibold uppercase tracking-[0.8px] text-muted-foreground lg:block"
-            i18n
-          >
-            Administración
-          </div>
-
-          @if (permissions.can('CLUB_HEALTH', 'LIST')) {
-            <a
-              class="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted"
-              routerLink="/club/salud"
-              routerLinkActive="bg-primary-soft font-semibold text-primary"
-              #saludLink="routerLinkActive"
-              [attr.aria-current]="saludLink.isActive ? 'page' : null"
-              i18n
-              >Salud del club</a
-            >
-          }
-          @if (permissions.can('COACH_ALERT', 'LIST')) {
-            <a
-              class="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted"
-              routerLink="/alertas"
-              routerLinkActive="bg-primary-soft font-semibold text-primary"
-              #alertasLink="routerLinkActive"
-              [attr.aria-current]="alertasLink.isActive ? 'page' : null"
-              i18n
-              >Alertas</a
-            >
-          }
-          @if (isAdmin()) {
-            <a
-              class="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted"
-              routerLink="/coaches"
-              routerLinkActive="bg-primary-soft font-semibold text-primary"
-              #coachesLink="routerLinkActive"
-              [attr.aria-current]="coachesLink.isActive ? 'page' : null"
-              i18n
-              >Entrenadores</a
-            >
-          }
-          @if (permissions.can('STUDENT', 'LIST')) {
-            <a
-              class="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted"
-              routerLink="/alumnos"
-              routerLinkActive="bg-primary-soft font-semibold text-primary"
-              #alumnosLink="routerLinkActive"
-              [attr.aria-current]="alumnosLink.isActive ? 'page' : null"
-              i18n
-              >Alumnos</a
-            >
-          }
-          @if (permissions.can('GROUP', 'LIST')) {
-            <a
-              class="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted"
-              routerLink="/club/grupos"
-              routerLinkActive="bg-primary-soft font-semibold text-primary"
-              #gruposLink="routerLinkActive"
-              [attr.aria-current]="gruposLink.isActive ? 'page' : null"
-              i18n
-              >Grupos</a
-            >
-          }
-          @if (permissions.can('COACH', 'LIST')) {
-            <a
-              class="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted"
-              routerLink="/club/entrenadores"
-              routerLinkActive="bg-primary-soft font-semibold text-primary"
-              #cargaEntrenadoresLink="routerLinkActive"
-              [attr.aria-current]="cargaEntrenadoresLink.isActive ? 'page' : null"
-              i18n
-              >Carga de entrenadores</a
-            >
-          }
-          @if (permissions.can('TAXONOMY', 'MANAGE')) {
-            <a
-              class="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted"
-              routerLink="/club/taxonomia"
-              routerLinkActive="bg-primary-soft font-semibold text-primary"
-              #taxonomiaLink="routerLinkActive"
-              [attr.aria-current]="taxonomiaLink.isActive ? 'page' : null"
-              i18n
-              >Taxonomía</a
-            >
-          }
-          @if (permissions.can('CLUB', 'UPDATE')) {
-            <a
-              class="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted"
-              routerLink="/club/ajustes"
-              routerLinkActive="bg-primary-soft font-semibold text-primary"
-              #ajustesLink="routerLinkActive"
-              [attr.aria-current]="ajustesLink.isActive ? 'page' : null"
-              i18n
-              >Ajustes del club</a
-            >
+          @for (section of navSections(); track $index) {
+            @if (section.title; as title) {
+              <div
+                class="hidden px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[0.8px] text-muted-foreground first:pt-0 lg:block"
+              >
+                {{ title }}
+              </div>
+            }
+            @for (item of section.items; track item.link) {
+              <a
+                class="relative flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted"
+                [class]="
+                  isActive(item)
+                    ? 'bg-primary-soft font-semibold text-primary lg:before:absolute lg:before:-left-2 lg:before:bottom-2 lg:before:top-2 lg:before:w-[3px] lg:before:rounded-full lg:before:bg-primary'
+                    : ''
+                "
+                [routerLink]="item.link"
+                [attr.aria-current]="isActive(item) ? 'page' : null"
+              >
+                <ng-icon
+                  [name]="item.icon"
+                  size="18"
+                  [class]="isActive(item) ? 'text-primary' : 'text-muted-foreground'"
+                  aria-hidden="true"
+                />
+                {{ item.label }}
+              </a>
+            }
           }
         </nav>
 
@@ -223,6 +214,74 @@ export class AppShellComponent implements OnInit {
 
   readonly initials = computed(() => initialsOf(this.session()?.nombre));
 
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** Secciones del menú lateral para el rol y los permisos en curso; sin secciones vacías. */
+  readonly navSections = computed<NavSection[]>(() => {
+    const can = (resource: string, action: string) => this.permissions.can(resource, action);
+    const item = (label: string, link: string, icon: string, match: string[] = [link]) => ({
+      label,
+      link,
+      icon,
+      match,
+    });
+    const sections: NavSection[] = [
+      {
+        title: null,
+        items: this.isAdmin() ? [item($localize`Inicio`, '/inicio', 'lucideHouse')] : [],
+      },
+      {
+        title: $localize`Seguimiento`,
+        items: [
+          ...(can('CLUB_HEALTH', 'LIST')
+            ? [item($localize`Salud del club`, '/club/salud', 'lucideActivity')]
+            : []),
+          ...(can('COACH_ALERT', 'LIST')
+            ? [item($localize`Alertas`, '/alertas', 'lucideBell')]
+            : []),
+        ],
+      },
+      {
+        title: $localize`Personas`,
+        items: [
+          ...(this.isAdmin()
+            ? [
+                item($localize`Entrenadores`, '/coaches', 'lucideUserCheck', [
+                  '/coaches',
+                  '/club/entrenadores',
+                ]),
+              ]
+            : []),
+          ...(can('STUDENT', 'LIST') ? [item($localize`Alumnos`, '/alumnos', 'lucideUsers')] : []),
+          ...(can('GROUP', 'LIST') ? [item($localize`Grupos`, '/club/grupos', 'lucideLayers')] : []),
+        ],
+      },
+      {
+        title: $localize`Club`,
+        items: [
+          ...(can('TAXONOMY', 'MANAGE')
+            ? [item($localize`Taxonomía`, '/club/taxonomia', 'lucideTag')]
+            : []),
+          ...(can('CLUB', 'UPDATE')
+            ? [item($localize`Ajustes del club`, '/club/ajustes', 'lucideSettings')]
+            : []),
+        ],
+      },
+    ];
+    return sections.filter((section) => section.items.length > 0);
+  });
+
+  isActive(item: NavItem): boolean {
+    const path = this.url().split(/[?#]/)[0];
+    return item.match.some((prefix) => path === prefix || path.startsWith(prefix + '/'));
+  }
+
   /**
    * Rol en lenguaje de la interfaz, no el enum del contrato. Este shell solo lo ven ADMIN y
    * ENTRENADOR (el ALUMNO tiene el suyo), pero se cubre el caso por exhaustividad.
@@ -243,7 +302,7 @@ export class AppShellComponent implements OnInit {
   readonly sessionAriaLabel = computed(() => {
     const name = this.session()?.nombre ?? '';
     const role = this.roleLabel();
-    return $localize`Sesión de ${name}:name: (${role}:role:)`;
+    return $localize`Menú de ${name}:name: (${role}:role:)`;
   });
 
   ngOnInit(): void {

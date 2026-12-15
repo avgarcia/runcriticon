@@ -25,6 +25,12 @@ export const ERROR_MESSAGES: Record<string, string> = {
   // Ficha del club (`Club.rename`): mensaje más preciso que el genérico de arriba.
   'INVALID_INPUT:nombre:blank': $localize`El nombre del club no puede quedar vacío.`,
   'INVALID_INPUT:nombre:too_long': $localize`El nombre del club no puede pasar de 200 caracteres.`,
+  // Cambio de la propia contraseña («Mi perfil»): el backend señala el campo y el motivo.
+  'INVALID_INPUT:currentPassword:incorrect': $localize`La contraseña actual no es correcta.`,
+  'INVALID_INPUT:password:too_short': $localize`La contraseña nueva debe tener al menos 12 caracteres.`,
+  'INVALID_INPUT:password:too_long': $localize`La contraseña nueva no puede pasar de 128 caracteres.`,
+  'INVALID_INPUT:password:contains_personal_data': $localize`La contraseña nueva no puede contener tu nombre ni tu email.`,
+  'INVALID_INPUT:password:reused': $localize`No puedes reutilizar una de tus últimas contraseñas.`,
   CONFLICT: $localize`La operación no se puede completar por un conflicto con el estado actual.`,
   RATE_LIMITED: $localize`Demasiados intentos. Espera unos segundos.`,
   UNAUTHORIZED: $localize`No se ha podido autenticar.`,

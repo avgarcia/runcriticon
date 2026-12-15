@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, from, tap } from 'rxjs';
+import { MeService } from '../api/generated/services/me.service';
 import { SesionService } from '../api/generated/services/sesion.service';
 import { SessionResponse } from '../api/generated/models/session-response';
 
@@ -15,6 +16,7 @@ export type Session = SessionResponse;
 @Injectable({ providedIn: 'root' })
 export class SessionService {
   private readonly api = inject(SesionService);
+  private readonly me = inject(MeService);
 
   private readonly currentSession = signal<Session | null>(null);
 
@@ -81,6 +83,25 @@ export class SessionService {
     return from(this.api.consumirReseteo({ body: { token, newPassword } })).pipe(
       tap((session) => this.currentSession.set(session)),
     );
+  }
+
+  /**
+   * Cambia el nombre de la persona de la sesión (solo ADMIN, `PROFILE:UPDATE`). El backend devuelve la
+   * sesión con el nombre nuevo y aquí se refresca el signal, para que la barra superior lo muestre
+   * sin recargar.
+   */
+  updateMyName(nombre: string): Observable<Session> {
+    return from(this.me.actualizarMiPerfil({ body: { nombre } })).pipe(
+      tap((session) => this.currentSession.set(session)),
+    );
+  }
+
+  /**
+   * Cambio voluntario de la propia contraseña. El backend cierra las demás sesiones del usuario y
+   * rota el id de esta, que sigue abierta: la sesión en memoria no cambia.
+   */
+  changeMyPassword(currentPassword: string, newPassword: string): Observable<void> {
+    return from(this.me.cambiarMiContrasena({ body: { currentPassword, newPassword } }));
   }
 
   /** Guarda en memoria las credenciales caducadas para la pantalla de cambio (handoff login -> cambio). */

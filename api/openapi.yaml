@@ -3371,13 +3371,15 @@ components:
     SessionResponse:
       type: object
       description: |
-        Sesión iniciada; nunca incluye datos sensibles ni el hash de la contraseña. Lleva el nombre de
-        la persona para que la interfaz muestre quién está dentro; se lee del usuario en cada
-        respuesta, no se guarda en la sesión.
+        Sesión iniciada; nunca incluye datos sensibles ni el hash de la contraseña. Lleva el nombre y
+        el email de la persona para que la interfaz muestre quién está dentro; se leen del usuario en
+        cada respuesta, no se guardan en la sesión.
       required: [userId, clubId, role, nombre]
       properties:
         nombre:
           $ref: '#/components/schemas/Nombre'
+        email:
+          $ref: '#/components/schemas/Email'
         userId:
           type: string
           format: uuid

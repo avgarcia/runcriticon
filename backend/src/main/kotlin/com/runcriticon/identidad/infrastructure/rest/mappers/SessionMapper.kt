@@ -14,6 +14,7 @@ internal fun StartedSession.toSessionResponse(): SessionResponse =
         clubId = principal.clubId,
         role = SessionResponse.Role.forValue(principal.role.code),
         nombre = name,
+        email = email,
     )
 
 /** La activación devuelve el mismo shape que la sesión (`ActivationResponse` es un `allOf` de `SessionResponse`). */
@@ -23,4 +24,5 @@ internal fun StartedSession.toActivationResponse(): ActivationResponse =
         clubId = principal.clubId,
         role = ActivationResponse.Role.forValue(principal.role.code),
         nombre = name,
+        email = email,
     )

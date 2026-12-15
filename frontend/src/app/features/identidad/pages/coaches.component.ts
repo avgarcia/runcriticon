@@ -12,6 +12,7 @@ import { EntrenadoresService } from '../../../api/generated/services/entrenadore
 import { UsuariosService } from '../../../api/generated/services/usuarios.service';
 import { CoachSummary } from '../../../api/generated/models/coach-summary';
 import { ToastService } from '../../../core/toast.service';
+import { CoachesTabsComponent } from '../../../shared/coaches-tabs/coaches-tabs.component';
 
 /**
  * Pantalla admin de entrenadores (alta de entrenador con invitación, gestión de sesión con logout
@@ -23,10 +24,11 @@ import { ToastService } from '../../../core/toast.service';
 @Component({
   selector: 'rc-coaches',
   standalone: true,
-  imports: [HlmButton, HlmSkeleton],
+  imports: [HlmButton, HlmSkeleton, CoachesTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="mx-auto max-w-2xl px-4 py-8">
+      <rc-coaches-tabs />
       <div class="rounded-xl border border-border bg-card p-5">
         <header class="mb-4">
           <h1 class="text-lg font-semibold" i18n>Entrenadores</h1>
