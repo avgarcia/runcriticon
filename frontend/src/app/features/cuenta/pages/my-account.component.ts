@@ -12,6 +12,7 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from '../../../shared/confirm-dialog/confirm-dialog.component';
+import { MyProfileComponent } from '../../../shared/profile/my-profile.component';
 
 /** `"2026-08-25T10:00:00Z"` → `"25/08/2026"`. Sin depender de `DatePipe`/locale (ADR-0012 D9: sin
  * `registerLocaleData` en el proyecto), igual que `date-format-es.ts` de seguimiento — pero esta
@@ -24,8 +25,9 @@ function formatDateEs(iso: string): string {
 }
 
 /**
- * "Mi cuenta" del alumno: hogar de la concesión pendiente y la revocación del
- * consentimiento explícito de datos de salud (Art. 9.2.a RGPD, ADR-0014 D16/D18). Solo el ALUMNO
+ * "Mi cuenta" del alumno: arriba, las mismas tarjetas de datos y contraseña que «Mi perfil» de
+ * admin y entrenador (`MyProfileComponent` incrustado sin título); debajo, la concesión pendiente
+ * y la revocación del consentimiento explícito de datos de salud (Art. 9.2.a RGPD, ADR-0014 D16/D18). Solo el ALUMNO
  * llega aquí — es el único interesado de los datos que captura `seguimiento.reporte_sesion` — pero la
  * ruta no impone un guard de rol propio más allá de `studentGuard` (mismo criterio que `/mi-plan`).
  *
@@ -37,14 +39,27 @@ function formatDateEs(iso: string): string {
 @Component({
   selector: 'rc-my-account',
   standalone: true,
-  imports: [HlmButton, HlmSkeleton, HlmSpinner],
+  imports: [HlmButton, HlmSkeleton, HlmSpinner, MyProfileComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mx-auto max-w-[560px]">
-      <h1 class="mb-5 text-2xl font-semibold tracking-[-0.3px]" i18n>Mi cuenta</h1>
+    <div class="mx-auto max-w-2xl">
+      <div class="mb-6">
+        <h1 class="text-2xl font-semibold tracking-[-0.3px]" i18n>Mi cuenta</h1>
+        <p class="mt-1 text-sm text-muted-foreground" i18n>
+          Tus datos de acceso a Runcriticon y tu consentimiento de datos de salud.
+        </p>
+      </div>
 
-      <section class="rounded-2xl border border-border bg-card p-5">
-        <h2 class="mb-1 text-base font-semibold" i18n>Consentimiento de datos de salud</h2>
+      <!-- Las mismas tarjetas que «Mi perfil» de admin y entrenador. -->
+      <rc-my-profile [showTitle]="false" />
+
+      <section
+        class="mt-5 rounded-xl border border-border bg-card p-5"
+        aria-labelledby="consentimiento-title"
+      >
+        <h2 id="consentimiento-title" class="mb-1 text-base font-semibold" i18n>
+          Consentimiento de datos de salud
+        </h2>
         <p class="mb-4 text-[13px] text-muted-foreground" i18n>
           Cubre las sensaciones y molestias que registras al reportar tus sesiones de entrenamiento.
         </p>

@@ -78,9 +78,7 @@ export const routes: Routes = [
         path: 'mi-perfil',
         canActivate: [staffGuard],
         loadComponent: () =>
-          import('./features/identidad/pages/my-profile.component').then(
-            (m) => m.MyProfileComponent,
-          ),
+          import('./shared/profile/my-profile.component').then((m) => m.MyProfileComponent),
       },
       {
         path: 'coaches',
