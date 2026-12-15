@@ -41,6 +41,36 @@ const ENTRENADORES = [
   },
 ];
 
+/** `/entrenadores`: las cuentas, con la fecha de invitación y la de supresión. */
+const CUENTAS = [
+  { id: 'c-1', nombre: 'Carlos Ferrer', email: 'carlos@club.local', estado: 'ACTIVO' },
+  {
+    id: 'c-2',
+    nombre: 'Pablo Martín',
+    email: 'pablo@club.local',
+    estado: 'INVITADO',
+    invitacionEnviadaEn: '2026-12-05T09:00:00Z',
+  },
+  {
+    id: 'c-3',
+    nombre: 'Sergio Lara',
+    email: 'sergio@club.local',
+    estado: 'BAJA',
+    supresionEn: '2027-01-10T09:00:00Z',
+  },
+];
+
+const SUGERENCIAS = [
+  {
+    tipo: 'DUPLICADO',
+    grupoIdA: 'g-1',
+    grupoNombreA: 'Maratón Valencia',
+    grupoIdB: 'g-2',
+    grupoNombreB: 'Trail finde',
+    calculadoEn: '2026-12-14T08:00:00Z',
+  },
+];
+
 const ALUMNOS = [
   { id: 's-1', nombre: 'Ana Ruiz', email: 'ana@club.local', estado: 'ACTIVO', valores: [] },
 ];
@@ -82,7 +112,11 @@ async function mockApi(page: Page, opciones: { entrenadoresFallan?: boolean } = 
       : route.fulfill({ json: { entrenadores: ENTRENADORES } }),
   );
   await page.route('**/api/alumnos**', (route) => route.fulfill({ json: { alumnos: ALUMNOS } }));
+  await page.route('**/api/entrenadores', (route) => route.fulfill({ json: CUENTAS }));
   await page.route('**/api/grupos', (route) => route.fulfill({ json: { grupos: GRUPOS } }));
+  await page.route('**/api/grupos/sugerencias-fusion', (route) =>
+    route.fulfill({ json: { sugerencias: SUGERENCIAS } }),
+  );
   await page.route('**/api/taxonomia', (route) => route.fulfill({ json: TAXONOMIA }));
   await page.route('**/api/salud-del-club/actividad', (route) =>
     route.fulfill({
@@ -112,7 +146,9 @@ test.describe('Inicio del admin', () => {
 
     const pendientes = page.getByRole('region', { name: /Necesitan tu atención/ });
     await expect(pendientes).toContainText('Trail finde');
-    await expect(pendientes).toContainText('Pablo Martín');
+    await expect(pendientes).toContainText('Pablo Martín · enviada hace 9 días');
+    await expect(pendientes).toContainText('1 sugerencia de fusión de grupos');
+    await expect(pendientes).toContainText('Sergio Lara · se elimina el 10 ene');
     await expect(page.getByRole('link', { name: 'Invitar entrenador' })).toBeVisible();
   });
 

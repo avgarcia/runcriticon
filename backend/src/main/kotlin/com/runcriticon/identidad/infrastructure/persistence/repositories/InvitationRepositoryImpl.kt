@@ -11,6 +11,7 @@ import com.runcriticon.shared.autorizacion.annotations.NoAuthScope
 import com.runcriticon.shared.autorizacion.annotations.Scope
 import com.runcriticon.shared.tenancy.ClubId
 import org.springframework.stereotype.Repository
+import java.time.Instant
 
 /**
  * Adaptador del puerto [InvitationRepository] sobre Spring Data. Es el @Repository que ve la malla anti-IDOR: cada
@@ -45,6 +46,17 @@ class InvitationRepositoryImpl(
         inviterId: UserId,
     ) {
         jpa.clearInviterByClubIdAndInviter(clubId.value, inviterId.value)
+    }
+
+    @AuthScope(Scope.CLUB)
+    override fun findLatestIssuedAtByUserIds(
+        clubId: ClubId,
+        userIds: Collection<UserId>,
+    ): Map<UserId, Instant> {
+        if (userIds.isEmpty()) return emptyMap()
+        return jpa
+            .findLatestIssuedAtByClubIdAndUserIds(clubId.value, userIds.map { it.value })
+            .associate { UserId.of(it.userId) to it.issuedAt }
     }
 
     @AuthScope(Scope.CLUB)

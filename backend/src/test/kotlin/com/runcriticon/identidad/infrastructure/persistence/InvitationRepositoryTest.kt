@@ -159,6 +159,37 @@ class InvitationRepositoryTest {
     }
 
     @Test
+    fun `findLatestIssuedAtByUserIds devuelve la fecha de la última invitación de cada usuario`() {
+        val later = now.plus(Duration.ofDays(2))
+        invitationRepository.save(Invitation.issue(userId, clubId, tokenHash, invitedBy = null, now = now))
+        invitationRepository.save(
+            Invitation.issue(userId, clubId, TokenHash("hash-test-otro-xyz789uvw012"), invitedBy = null, now = later),
+        )
+        val withoutInvitation = UserId.of(UUID.randomUUID())
+
+        val latest =
+            TestPrincipalContext.withPrincipal(admin) {
+                invitationRepository.findLatestIssuedAtByUserIds(clubId, listOf(userId, withoutInvitation))
+            }
+
+        latest shouldBe mapOf(userId to later)
+    }
+
+    @Test
+    fun `findLatestIssuedAtByUserIds no ve invitaciones de otro club`() {
+        invitationRepository.save(Invitation.issue(userId, clubId, tokenHash, invitedBy = null, now = now))
+        val otherClub = ClubId.of(UUID.randomUUID())
+        val otherAdmin = Principal(userId = UUID.randomUUID(), clubId = otherClub.value, role = Role.ADMIN)
+
+        val latest =
+            TestPrincipalContext.withPrincipal(otherAdmin) {
+                invitationRepository.findLatestIssuedAtByUserIds(otherClub, listOf(userId))
+            }
+
+        latest shouldBe emptyMap()
+    }
+
+    @Test
     fun `findByTokenHash con hash inexistente devuelve null`() {
         invitationRepository.findByTokenHash(TokenHash("no-existe")).shouldBeNull()
     }
