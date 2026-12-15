@@ -3,10 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { MyProfileComponent } from './my-profile.component';
-import { Club, ClubService } from '../../../core/club.service';
-import { PermissionsService } from '../../../core/permissions.service';
-import { Session, SessionService } from '../../../core/session.service';
-import { ToastService } from '../../../core/toast.service';
+import { Club, ClubService } from '../../core/club.service';
+import { PermissionsService } from '../../core/permissions.service';
+import { Session, SessionService } from '../../core/session.service';
+import { ToastService } from '../../core/toast.service';
 
 function badRequest(field: string, message: string): HttpErrorResponse {
   return new HttpErrorResponse({

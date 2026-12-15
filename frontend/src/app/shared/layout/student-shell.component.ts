@@ -1,14 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { HlmButton } from '@spartan-ng/helm/button';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
+import { ClubService } from '../../core/club.service';
 import { SessionService } from '../../core/session.service';
-import { initialsOf } from './initials';
+import { AppHeaderComponent, UserMenuLink } from './app-header.component';
 
 /**
- * Shell del alumno: appbar mínima —marca y avatar, sin navegación lateral—, mobile-first
- * (`max-width` la fija cada pantalla hija, `plantilla vista-hoy-alumno.html`). Deliberadamente
- * distinto de `AppShellComponent`: aquel es desktop-first (`lg:grid-cols-[240px_1fr]`) con toda su
- * navegación detrás de permisos de ADMIN/ENTRENADOR — un ALUMNO no ve ningún enlace ahí.
+ * Shell del alumno: la misma cabecera que el resto de roles (`AppHeaderComponent`) y sin
+ * navegación lateral, mobile-first (`max-width` la fija cada pantalla hija, plantilla
+ * `vista-hoy-alumno.html`). Sus pantallas —plan, marcas y cuenta— cuelgan del menú de usuario.
+ * Deliberadamente distinto de `AppShellComponent` en el cuerpo: aquel es desktop-first
+ * (`lg:grid-cols-[240px_1fr]`) con toda su navegación detrás de permisos de ADMIN/ENTRENADOR.
  *
  * Cuelga de su propia ruta de nivel raíz (`/mi-plan`), no de `path: ''` del shell de gestión: dos
  * rutas raíz con `path: ''` compitiendo rompía `authGuard` (ver `app.routes.ts`), así que este shell
@@ -17,7 +18,7 @@ import { initialsOf } from './initials';
 @Component({
   selector: 'rc-student-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, HlmButton],
+  imports: [RouterOutlet, AppHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex min-h-screen flex-col bg-background">
@@ -29,39 +30,7 @@ import { initialsOf } from './initials';
       >
         Saltar al contenido
       </a>
-      <header
-        class="sticky top-0 z-10 flex h-[52px] items-center justify-between border-b border-muted bg-card px-4"
-      >
-        <div class="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.2px]">
-          <img src="logo-mark.svg" alt="" class="size-6" />
-          <span i18n>Runcriticon</span>
-        </div>
-        <div class="flex items-center gap-3">
-          <a
-            routerLink="/mis-marcas"
-            class="text-[13px] font-medium text-muted-foreground hover:text-foreground"
-            i18n
-          >
-            Mis marcas
-          </a>
-          <a
-            routerLink="/mi-cuenta"
-            class="text-[13px] font-medium text-muted-foreground hover:text-foreground"
-            i18n
-          >
-            Mi cuenta
-          </a>
-          <div
-            class="flex size-8 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary"
-            [attr.aria-label]="sessionAriaLabel()"
-          >
-            {{ initials() }}
-          </div>
-          <button hlmBtn variant="ghost" size="sm" (click)="close()">
-            <span i18n>Cerrar sesión</span>
-          </button>
-        </div>
-      </header>
+      <rc-app-header [menuLinks]="userMenuLinks" (signOut)="close()" />
 
       <main #main id="contenido-principal" tabindex="-1" class="flex-1 px-4 py-6 outline-none">
         <router-outlet />
@@ -71,18 +40,19 @@ import { initialsOf } from './initials';
 })
 export class StudentShellComponent {
   private readonly sessionService = inject(SessionService);
+  private readonly clubService = inject(ClubService);
   private readonly router = inject(Router);
 
-  readonly session = this.sessionService.session;
-
-  readonly initials = computed(() => initialsOf(this.session()?.nombre));
-
-  readonly sessionAriaLabel = computed(() => {
-    const name = this.session()?.nombre ?? '';
-    return $localize`Sesión de ${name}:name:`;
-  });
+  readonly userMenuLinks: readonly UserMenuLink[] = [
+    { label: $localize`Mi plan`, link: '/mi-plan', icon: 'lucideCalendarDays' },
+    { label: $localize`Mis marcas`, link: '/mis-marcas', icon: 'lucideTrophy' },
+    { label: $localize`Mi cuenta`, link: '/mi-cuenta', icon: 'lucideUser' },
+  ];
 
   close(): void {
+    // La ficha del club la carga la cabecera; se vacía para que otra persona que entre en este
+    // navegador no herede la de la sesión anterior.
+    this.clubService.reset();
     this.sessionService.close().subscribe({
       next: () => void this.router.navigate(['/login']),
       error: () => void this.router.navigate(['/login']),

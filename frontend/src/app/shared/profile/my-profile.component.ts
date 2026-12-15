@@ -6,6 +6,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import {
@@ -20,12 +21,12 @@ import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
-import { PasswordStrengthComponent } from '../../../shared/password-strength/password-strength.component';
-import { ClubService } from '../../../core/club.service';
-import { PermissionsService } from '../../../core/permissions.service';
-import { SessionService } from '../../../core/session.service';
-import { ToastService } from '../../../core/toast.service';
-import { fieldOf, messageForError } from '../../../core/api/error-codes';
+import { PasswordStrengthComponent } from '../password-strength/password-strength.component';
+import { ClubService } from '../../core/club.service';
+import { PermissionsService } from '../../core/permissions.service';
+import { SessionService } from '../../core/session.service';
+import { ToastService } from '../../core/toast.service';
+import { fieldOf, messageForError } from '../../core/api/error-codes';
 
 /** Rechaza los nombres compuestos solo de espacios (el backend los trata como vacíos). */
 function notBlank(control: AbstractControl): ValidationErrors | null {
@@ -43,7 +44,9 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 
 /**
  * «Mi perfil» (maqueta `docs/diseno/navegacion-y-perfil.html`): datos de la persona de la sesión y
- * cambio de su contraseña. ADMIN y ENTRENADOR; el alumno tiene su «Mi cuenta».
+ * cambio de su contraseña. Es la página `/mi-perfil` de ADMIN y ENTRENADOR, y la «Mi cuenta» del
+ * alumno la incrusta sin título (`showTitle = false`) encima de su consentimiento: así los tres roles
+ * ven las mismas tarjetas. Vive en `shared/` porque la usan dos features.
  *
  * - **Nombre**: editable solo con `PROFILE:UPDATE` (hoy, el ADMIN). Al entrenador se le muestra de
  *   solo lectura: su nombre está replicado en otros módulos y no hay evento que propague el cambio.
@@ -70,10 +73,14 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="max-w-2xl">
-      <h1 class="text-2xl font-semibold tracking-[-0.3px]" i18n>Mi perfil</h1>
-      <p class="mt-1 text-sm text-muted-foreground" i18n>Tus datos de acceso a Runcriticon.</p>
+      @if (showTitle()) {
+        <div class="mb-6">
+          <h1 class="text-2xl font-semibold tracking-[-0.3px]" i18n>Mi perfil</h1>
+          <p class="mt-1 text-sm text-muted-foreground" i18n>Tus datos de acceso a Runcriticon.</p>
+        </div>
+      }
 
-      <div class="mt-6 flex flex-col gap-5">
+      <div class="flex flex-col gap-5">
         <section
           class="rounded-xl border border-border bg-card p-5"
           aria-labelledby="datos-title"
@@ -269,6 +276,9 @@ export class MyProfileComponent {
   private readonly clubService = inject(ClubService);
   private readonly permissions = inject(PermissionsService);
   private readonly toast = inject(ToastService);
+
+  /** Con `false`, quien la incrusta pone su propio título (la «Mi cuenta» del alumno). */
+  readonly showTitle = input(true);
 
   readonly session = this.sessionService.session;
   readonly club = this.clubService.club;

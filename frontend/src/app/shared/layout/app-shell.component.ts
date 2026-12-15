@@ -5,17 +5,13 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideActivity,
   lucideBell,
-  lucideChevronDown,
   lucideHouse,
   lucideLayers,
-  lucideLogOut,
   lucideSettings,
   lucideTag,
-  lucideUser,
   lucideUserCheck,
   lucideUsers,
 } from '@ng-icons/lucide';
-import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { filter, map } from 'rxjs';
 import { ClubService } from '../../core/club.service';
 import { CoachService } from '../../core/coach.service';
@@ -24,7 +20,7 @@ import { PermissionsService } from '../../core/permissions.service';
 import { SessionService } from '../../core/session.service';
 import { StudentService } from '../../core/student.service';
 import { TaxonomyService } from '../../core/taxonomy.service';
-import { initialsOf } from './initials';
+import { AppHeaderComponent, UserMenuLink } from './app-header.component';
 
 /** Entrada del menú lateral. `match` son los prefijos de URL que la marcan como activa. */
 interface NavItem {
@@ -44,8 +40,8 @@ interface NavSection {
  * marca, nombre del club y menú de usuario, más navegación lateral agrupada. Envuelve como ruta
  * padre a todas las pantallas con sesión de gestión; las de acceso quedan fuera y no lo ven.
  *
- * **Menú de usuario**: el bloque nombre + rol + avatar es el botón que abre el desplegable (helm
- * dropdown-menu, sobre CDK Menu: teclado y foco de serie) con «Mi perfil» y «Cerrar sesión».
+ * **Cabecera**: `AppHeaderComponent`, la misma que el shell del alumno; aquí solo se decide que el
+ * menú de usuario lleve a «Mi perfil» y qué cachés se vacían al cerrar sesión.
  *
  * **Navegación**: secciones Seguimiento / Personas / Club; una sección sin entradas visibles para
  * el rol no se pinta. Qué se oculta y con qué criterio: «Taxonomía» y «Ajustes del club» van por
@@ -61,18 +57,15 @@ interface NavSection {
 @Component({
   selector: 'rc-app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, NgIcon, HlmDropdownMenuImports],
+  imports: [RouterOutlet, RouterLink, NgIcon, AppHeaderComponent],
   providers: [
     provideIcons({
       lucideActivity,
       lucideBell,
-      lucideChevronDown,
       lucideHouse,
       lucideLayers,
-      lucideLogOut,
       lucideSettings,
       lucideTag,
-      lucideUser,
       lucideUserCheck,
       lucideUsers,
     }),
@@ -88,68 +81,7 @@ interface NavSection {
       >
         Saltar al contenido
       </a>
-      <header
-        class="sticky top-0 z-10 flex h-[52px] items-center gap-2.5 border-b border-muted bg-card px-4"
-      >
-        <div class="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.2px]">
-          <img src="logo-mark.svg" alt="" class="size-6" />
-          <span i18n>Runcriticon</span>
-        </div>
-
-        <div class="flex flex-1 items-center justify-end gap-4">
-          @if (club(); as c) {
-            <span class="border-r border-border pr-4 text-[13px] text-muted-foreground">{{
-              c.nombre
-            }}</span>
-          }
-          <button
-            type="button"
-            class="flex items-center gap-2.5 rounded-full py-1 pl-3 pr-2 ring-border hover:ring-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-expanded:ring-1"
-            [hlmDropdownMenuTrigger]="userMenu"
-            [align]="'end'"
-            [attr.aria-label]="sessionAriaLabel()"
-            data-testid="user-menu-trigger"
-          >
-            <span class="hidden flex-col items-end leading-tight sm:flex" aria-hidden="true">
-              <span class="text-[13px] font-semibold">{{ session()?.nombre }}</span>
-              <span class="text-[11.5px] text-muted-foreground">{{ roleLabel() }}</span>
-            </span>
-            <span
-              class="flex size-8 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary"
-              aria-hidden="true"
-            >
-              {{ initials() }}
-            </span>
-            <ng-icon
-              name="lucideChevronDown"
-              class="text-muted-foreground"
-              size="16"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-      </header>
-
-      <ng-template #userMenu>
-        <hlm-dropdown-menu class="w-64">
-          <div class="px-2 pb-2 pt-1.5" aria-hidden="true">
-            <p class="text-sm font-semibold">{{ session()?.nombre }}</p>
-            @if (session()?.email; as email) {
-              <p class="truncate text-[12.5px] text-muted-foreground">{{ email }}</p>
-            }
-          </div>
-          <hlm-dropdown-menu-separator />
-          <a hlmDropdownMenuItem routerLink="/mi-perfil">
-            <ng-icon name="lucideUser" size="16" class="text-muted-foreground" aria-hidden="true" />
-            <span i18n>Mi perfil</span>
-          </a>
-          <hlm-dropdown-menu-separator />
-          <button hlmDropdownMenuItem class="text-destructive" (triggered)="close()">
-            <ng-icon name="lucideLogOut" size="16" aria-hidden="true" />
-            <span i18n>Cerrar sesión</span>
-          </button>
-        </hlm-dropdown-menu>
-      </ng-template>
+      <rc-app-header [menuLinks]="userMenuLinks" (signOut)="close()" />
 
       <div
         class="mx-auto grid w-full max-w-[1280px] gap-7 px-6 pb-12 pt-6 lg:grid-cols-[240px_1fr]"
@@ -213,11 +145,12 @@ export class AppShellComponent implements OnInit {
   protected readonly permissions = inject(PermissionsService);
 
   readonly session = this.sessionService.session;
-  readonly club = this.clubService.club;
 
   readonly isAdmin = computed(() => this.session()?.role === 'ADMIN');
 
-  readonly initials = computed(() => initialsOf(this.session()?.nombre));
+  readonly userMenuLinks: readonly UserMenuLink[] = [
+    { label: $localize`Mi perfil`, link: '/mi-perfil', icon: 'lucideUser' },
+  ];
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -289,34 +222,10 @@ export class AppShellComponent implements OnInit {
     return item.match.some((prefix) => path === prefix || path.startsWith(prefix + '/'));
   }
 
-  /**
-   * Rol en lenguaje de la interfaz, no el enum del contrato. Este shell solo lo ven ADMIN y
-   * ENTRENADOR (el ALUMNO tiene el suyo), pero se cubre el caso por exhaustividad.
-   */
-  readonly roleLabel = computed(() => {
-    switch (this.session()?.role) {
-      case 'ADMIN':
-        return $localize`Administración del club`;
-      case 'ENTRENADOR':
-        return $localize`Entrenador`;
-      case 'ALUMNO':
-        return $localize`Alumno`;
-      default:
-        return '';
-    }
-  });
-
-  readonly sessionAriaLabel = computed(() => {
-    const name = this.session()?.nombre ?? '';
-    const role = this.roleLabel();
-    return $localize`Menú de ${name}:name: (${role}:role:)`;
-  });
-
   ngOnInit(): void {
-    // El shell es el único que carga estas dos: las pantallas hijas solo leen los signals.
-    // Hasta que responda /me/permissions, «Ajustes del club» no aparece (fail-closed); es un
-    // parpadeo asumido, preferible a bloquear el render de toda la navegación.
-    this.clubService.loadOnce();
+    // El shell carga los permisos y las pantallas hijas solo leen el signal (la ficha del club la
+    // carga la cabecera). Hasta que responda /me/permissions, «Ajustes del club» no aparece
+    // (fail-closed); es un parpadeo asumido, preferible a bloquear el render de la navegación.
     this.permissions.loadOnce();
   }
 

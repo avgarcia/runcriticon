@@ -111,7 +111,8 @@ test.describe('Vista semanal del alumno', () => {
     await page.goto('/mi-plan');
     await expect(page.getByText('Tu plan de esta semana')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await page.getByRole('button', { name: /^Menú de / }).click();
+    await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
 
     await expect(page).toHaveURL(/\/login$/);
   });
