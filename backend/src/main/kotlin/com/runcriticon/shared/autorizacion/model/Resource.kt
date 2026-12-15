@@ -88,4 +88,11 @@ enum class Resource {
      * esta es del ADMIN y nunca baja del grupo. Nunca debe derivar de [MARCA] — ver el KDoc de esa entrada.
      */
     CLUB_HEALTH,
+
+    /**
+     * El propio perfil de la persona de la sesión: hoy, su nombre. Solo ADMIN, porque el nombre de entrenadores y
+     * alumnos está replicado en las proyecciones de otros módulos y no hay evento que propague el cambio. No se
+     * reutiliza [USER], que es la gestión que el admin hace sobre otras cuentas.
+     */
+    PROFILE,
 }

@@ -836,6 +836,63 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorServerError'
 
+  /me/perfil:
+    patch:
+      summary: Cambiar el propio nombre (admin)
+      description: |
+        Cambia el nombre de la persona de la sesión en curso. Solo el ADMIN: el nombre de entrenadores
+        y alumnos está replicado en las proyecciones de otros módulos, que hoy no reciben ningún evento
+        de cambio de nombre. `nombre` va como `required` para evitar la ambigüedad ausente-vs-null
+        propia de PATCH. Devuelve la sesión con el nombre nuevo, para que la interfaz lo refresque sin
+        recargar.
+      operationId: actualizarMiPerfil
+      tags: [me]
+      requestBody:
+        $ref: '#/components/requestBodies/ProfilePatchBody'
+      responses:
+        '200':
+          $ref: '#/components/responses/PerfilActualizado'
+        '400':
+          $ref: '#/components/responses/ErrorBadRequest'
+        '401':
+          $ref: '#/components/responses/ErrorUnauthorized'
+        '403':
+          $ref: '#/components/responses/ErrorForbidden'
+        '500':
+          $ref: '#/components/responses/ErrorServerError'
+
+  /me/contrasena:
+    post:
+      summary: Cambiar la propia contraseña
+      description: |
+        Cambio voluntario de contraseña de la persona de la sesión en curso; cualquier rol. Revalida
+        con la contraseña actual y aplica la misma política que la activación y el reseteo (12–128
+        caracteres, sin datos personales, sin reutilizar las últimas). Reinicia el reloj de caducidad.
+
+        Cierra **las demás** sesiones del usuario: una sesión robada no sobrevive al cambio. La sesión
+        con la que se hace la petición sigue abierta, pero con un id nuevo (la respuesta trae la cookie
+        rotada): una copia de su cookie anterior tampoco sobrevive.
+
+        Una contraseña actual incorrecta es **400** con `code=INVALID_INPUT` y
+        `field=currentPassword`, no 401: la sesión sigue siendo válida y el cliente debe mostrar el
+        error en el formulario, no llevar al login. Los fallos repetidos aplican el mismo backoff
+        progresivo que el login (429 con `Retry-After`).
+      operationId: cambiarMiContrasena
+      tags: [me]
+      requestBody:
+        $ref: '#/components/requestBodies/OwnPasswordChangeBody'
+      responses:
+        '204':
+          description: Contraseña cambiada; las demás sesiones del usuario quedan cerradas
+        '400':
+          $ref: '#/components/responses/ErrorBadRequest'
+        '401':
+          $ref: '#/components/responses/ErrorUnauthorized'
+        '429':
+          $ref: '#/components/responses/ErrorTooManyRequests'
+        '500':
+          $ref: '#/components/responses/ErrorServerError'
+
   /me/consentimiento:
     get:
       summary: Consultar el propio estado de consentimiento de datos de salud
@@ -2465,6 +2522,22 @@ components:
           schema:
             $ref: '#/components/schemas/ClubPatchRequest'
 
+    ProfilePatchBody:
+      description: Nombre nuevo de la persona de la sesión
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProfilePatchRequest'
+
+    OwnPasswordChangeBody:
+      description: Contraseña actual y contraseña nueva (cambio voluntario)
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OwnPasswordChangeRequest'
+
     TagKeyLabelBody:
       description: Nombre del eje, para renombrarlo
       required: true
@@ -2674,6 +2747,13 @@ components:
 
     SesionIniciada:
       description: Sesión iniciada; cookie de sesión httpOnly establecida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SessionResponse'
+
+    PerfilActualizado:
+      description: Sesión en curso con los datos actualizados
       content:
         application/json:
           schema:
@@ -3356,6 +3436,30 @@ components:
       properties:
         nombre:
           $ref: '#/components/schemas/NombreClub'
+
+    ProfilePatchRequest:
+      type: object
+      description: Datos editables del propio perfil. Solo el nombre.
+      required: [nombre]
+      properties:
+        nombre:
+          $ref: '#/components/schemas/Nombre'
+
+    OwnPasswordChangeRequest:
+      type: object
+      description: |
+        Cambio voluntario de la propia contraseña desde una sesión abierta. Revalida la contraseña
+        actual y fija la nueva.
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+          format: password
+          description: Contraseña actual, para revalidar la identidad
+          minLength: 1
+          maxLength: 128
+        newPassword:
+          $ref: '#/components/schemas/Password'
 
     PasswordChangeRequest:
       type: object

@@ -118,6 +118,10 @@ object AuthorizationMatrix {
             // sobre todos los grupos, incluidos los que no lleva nadie. Sin fila de ALUMNO por el mismo
             // motivo que el resto de la gestión del club.
             Triple(Role.ADMIN, Resource.CLUB_HEALTH, Action.LIST),
+            // Cambiar el propio nombre: solo el ADMIN. El de entrenadores y alumnos vive replicado en la proyección
+            // de personas de club_taxonomia, que no recibe ningún evento de cambio de nombre; abrirlo a esos roles
+            // dejaría esa copia desfasada.
+            Triple(Role.ADMIN, Resource.PROFILE, Action.UPDATE),
         )
 
     fun can(

@@ -198,6 +198,12 @@ class AuthorizationMatrixTest :
             granted.containsKey(Resource.AUDIT_EVENT) shouldBe false
         }
 
+        test("solo el ADMIN cambia su propio nombre (PROFILE:UPDATE)") {
+            AuthorizationMatrix.can(Role.ADMIN, Resource.PROFILE, Action.UPDATE) shouldBe true
+            AuthorizationMatrix.can(Role.ENTRENADOR, Resource.PROFILE, Action.UPDATE) shouldBe false
+            AuthorizationMatrix.can(Role.ALUMNO, Resource.PROFILE, Action.UPDATE) shouldBe false
+        }
+
         test("can() y grantedTo() son consistentes para cada rol, recurso y acción") {
             Role.entries.forEach { role ->
                 val granted = AuthorizationMatrix.grantedTo(role)
