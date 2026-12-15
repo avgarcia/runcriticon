@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navegación y perfil · Runcriticon</title>
+<style>
+  :root {
+    --primary:            #1a3e72;
+    --primary-hover:      #14305a;
+    --on-primary:         #ffffff;
+    --primary-container:  #d2deef;
+    --primary-soft:       #eaf0f8;
+    --surface:            #fbfdfb;
+    --surface-container:  #eef2ef;
+    --surface-card:       #ffffff;
+    --on-surface:         #191c1b;
+    --on-surface-variant: #5b615e;
+    --outline:            #d6dbd8;
+    --outline-soft:       #e7eae8;
+
+    --danger-bg:   #fcebea;
+    --danger-ink:  #c43935;
+    --success-bg:  #e8f5ec;
+    --success-ink: #1e7a3c;
+    --success-line:#bfe3cb;
+
+    --radius-card: 16px;
+    --radius-sm:   10px;
+    --shadow-1: 0 1px 2px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08);
+    --shadow-menu: 0 4px 12px rgba(0,0,0,.10), 0 1px 3px rgba(0,0,0,.08);
+    --font: 'Roboto', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--surface); color: var(--on-surface); -webkit-font-smoothing: antialiased; line-height: 1.45; }
+  a { color: inherit; text-decoration: none; }
+  .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---- Barra superior ---- */
+  .appbar {
+    height: 64px; background: var(--surface-card);
+    border-bottom: 1px solid var(--outline-soft);
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 24px; position: sticky; top: 0; z-index: 10;
+  }
+  .brand { font-size: 20px; font-weight: 700; letter-spacing: -.2px; color: var(--primary); }
+  .brand::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; background: var(--primary); }
+  .appbar-spacer { flex: 1; }
+  .appbar-club { font-size: 13px; color: var(--on-surface-variant); padding-right: 16px; border-right: 1px solid var(--outline-soft); }
+
+  /* El bloque de usuario ES el disparador del menú: un único botón, sin «Cerrar sesión» suelto. */
+  .user-trigger {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    background: transparent; border: 1px solid transparent; border-radius: 999px;
+    padding: 4px 8px 4px 12px; font-family: var(--font); color: inherit; cursor: pointer;
+  }
+  .user-trigger:hover { background: var(--surface-container); }
+  .user-trigger[aria-expanded="true"] { background: var(--surface-container); border-color: var(--outline-soft); }
+  .user-trigger:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .user-text { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+  .user-name { font-size: 14px; font-weight: 600; }
+  .user-role { font-size: 11.5px; color: var(--on-surface-variant); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--primary-container); color: var(--primary-hover); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+  .chevron { width: 16px; height: 16px; color: var(--on-surface-variant); }
+
+  /* ---- Menú desplegable del usuario (helm dropdown-menu) ---- */
+  .user-menu {
+    position: absolute; top: calc(100% + 8px); right: 0; width: 260px; z-index: 20;
+    background: var(--surface-card); border: 1px solid var(--outline-soft);
+    border-radius: 12px; box-shadow: var(--shadow-menu); padding: 6px; text-align: left;
+  }
+  .menu-head { padding: 10px 10px 12px; border-bottom: 1px solid var(--outline-soft); margin-bottom: 6px; }
+  .menu-head strong { display: block; font-size: 14px; }
+  .menu-head span { display: block; font-size: 12.5px; color: var(--on-surface-variant); }
+  .menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 8px; font-size: 14px; background: none; border: none; font-family: var(--font); color: inherit; cursor: pointer; text-align: left; }
+  .menu-item:hover, .menu-item.focused { background: var(--surface-container); }
+  .menu-item .icon { color: var(--on-surface-variant); }
+  .menu-sep { height: 1px; background: var(--outline-soft); margin: 6px 0; }
+  .menu-item.logout { color: var(--danger-ink); }
+  .menu-item.logout .icon { color: var(--danger-ink); }
+
+  /* ---- Layout y navegación lateral agrupada ---- */
+  .layout { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 240px 1fr; gap: 28px; padding: 24px 24px 56px; }
+  .nav { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; }
+  .nav-section { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--on-surface-variant); padding: 18px 12px 6px; }
+  .nav-section:first-child { padding-top: 0; }
+  .nav a { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; font-size: 14px; color: var(--on-surface); position: relative; }
+  .nav a .icon { color: var(--on-surface-variant); }
+  .nav a:hover { background: var(--surface-container); }
+  .nav a.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+  .nav a.active .icon { color: var(--primary); }
+  .nav a.active::before { content: ""; position: absolute; left: -8px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--primary); }
+
+  /* ---- Página «Mi perfil» ---- */
+  .page-title { font-size: 26px; font-weight: 600; letter-spacing: -.4px; }
+  .page-sub { margin-top: 4px; font-size: 14px; color: var(--on-surface-variant); }
+  .stack { margin-top: 24px; display: flex; flex-direction: column; gap: 20px; max-width: 640px; }
+  .card { background: var(--surface-card); border: 1px solid var(--outline-soft); border-radius: var(--radius-card); box-shadow: var(--shadow-1); }
+  .card-head { padding: 18px 22px 4px; }
+  .card-title { font-size: 16px; font-weight: 600; }
+  .card-desc { font-size: 13px; color: var(--on-surface-variant); margin-top: 2px; }
+  .card-body { padding: 14px 22px 6px; display: flex; flex-direction: column; gap: 16px; }
+  .card-foot { padding: 6px 22px 18px; display: flex; justify-content: flex-end; gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 13px; font-weight: 600; }
+  .field input { height: 40px; border: 1px solid var(--outline); border-radius: 8px; padding: 0 12px; font-size: 14px; font-family: var(--font); background: var(--surface-card); color: var(--on-surface); }
+  .field input:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+  .field input[readonly] { background: var(--surface-container); color: var(--on-surface-variant); }
+  .field input.invalid { border-color: var(--danger-ink); }
+  .hint { font-size: 12.5px; color: var(--on-surface-variant); }
+  .error { font-size: 12.5px; color: var(--danger-ink); font-weight: 500; }
+  .readonly-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .btn { height: 38px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 600; font-family: var(--font); cursor: pointer; border: 1px solid transparent; }
+  .btn-primary { background: var(--primary); color: var(--on-primary); }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary[disabled] { opacity: .5; cursor: not-allowed; }
+  .btn-outline { background: var(--surface-card); color: var(--on-surface); border-color: var(--outline); }
+  .alert { display: flex; gap: 10px; align-items: flex-start; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; }
+  .alert.success { background: var(--success-bg); color: var(--success-ink); border: 1px solid var(--success-line); }
+  .alert.danger { background: var(--danger-bg); color: var(--danger-ink); }
+
+  /* ---- Pestañas de «Entrenadores» (fusión de las dos entradas) ---- */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--outline-soft); margin-top: 18px; }
+  .tab { padding: 10px 14px; font-size: 14px; color: var(--on-surface-variant); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: var(--primary); font-weight: 600; border-bottom-color: var(--primary); }
+
+  /* ---- Notas de diseño y galería ---- */
+  .note { margin-top: 14px; font-size: 12.5px; color: var(--on-surface-variant); background: var(--surface-container); border-radius: 8px; padding: 10px 12px; max-width: 640px; }
+  .note strong { color: var(--on-surface); }
+  .states-gallery { margin-top: 56px; border-top: 1px solid var(--outline-soft); padding-top: 28px; }
+  .states-gallery-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--on-surface-variant); margin-bottom: 18px; }
+  .gallery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .demo-frame { border: 1px dashed var(--outline); border-radius: 12px; padding: 16px; background: var(--surface); }
+  .demo-label { font-size: 12px; font-weight: 700; color: var(--on-surface-variant); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 12px; }
+  .demo-frame .nav { padding-top: 0; }
+</style>
+</head>
+<body>
+
+<!--
+  Maqueta: navegación del shell autenticado (ADMIN y ENTRENADOR) y página «Mi perfil».
+
+  Tres cambios sobre el shell de inicio-admin.html:
+  1. «Cerrar sesión» deja de ser un botón suelto en la barra: el bloque de usuario (nombre, rol,
+     avatar) pasa a ser el disparador de un menú desplegable (helm dropdown-menu, ya copiado en
+     src/app/ui/) con «Mi perfil» y «Cerrar sesión». Teclado: Enter/Espacio abre, flechas
+     recorren, Esc cierra y devuelve el foco al disparador.
+  2. «Mi perfil» (/mi-perfil): el usuario edita su nombre y cambia su contraseña. El email es la
+     identidad de acceso y no se edita aquí (cambiarlo exige verificar la dirección nueva). El rol
+     y el club se muestran de solo lectura.
+  3. Menú lateral agrupado por áreas, con iconos lucide (@ng-icons/lucide, ya en el proyecto) y
+     una sola entrada «Entrenadores»: «Carga de entrenadores» pasa a ser una pestaña dentro de ella.
+
+  El alumno tiene su propio shell y su «Mi cuenta»; esta maqueta no lo toca.
+-->
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+  <symbol id="i-user-check" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+</svg>
+
+<header class="appbar">
+  <span class="brand">Runcriticon</span>
+  <span class="appbar-spacer"></span>
+  <span class="appbar-club">Club Atletismo Pinares</span>
+
+  <!-- Estado mostrado: menú abierto, foco en «Mi perfil». -->
+  <button class="user-trigger" aria-haspopup="menu" aria-expanded="true" aria-controls="user-menu" aria-label="Menú de Laura Gómez, administración del club">
+    <span class="user-text">
+      <span class="user-name">Laura Gómez</span>
+      <span class="user-role">Administración del club</span>
+    </span>
+    <span class="avatar" aria-hidden="true">LG</span>
+    <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+
+    <div class="user-menu" id="user-menu" role="menu" aria-label="Laura Gómez">
+      <div class="menu-head">
+        <strong>Laura Gómez</strong>
+        <span>laura.gomez@atletismopinares.es</span>
+      </div>
+      <a class="menu-item focused" role="menuitem" href="#">
+        <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Mi perfil
+      </a>
+      <div class="menu-sep" role="separator"></div>
+      <span class="menu-item logout" role="menuitem">
+        <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Cerrar sesión
+      </span>
+    </div>
+  </button>
+</header>
+
+<div class="layout">
+
+  <nav class="nav" aria-label="Principal">
+    <a href="#"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Inicio</a>
+
+    <div class="nav-section">Seguimiento</div>
+    <a href="#"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg>Salud del club</a>
+
+    <div class="nav-section">Personas</div>
+    <a href="#"><svg class="icon" aria-hidden="true"><use href="#i-user-check"/></svg>Entrenadores</a>
+    <a href="#"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Alumnos</a>
+    <a href="#"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>Grupos</a>
+
+    <div class="nav-section">Club</div>
+    <a href="#"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>Taxonomía</a>
+    <a href="#"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Ajustes del club</a>
+  </nav>
+
+  <main>
+    <h1 class="page-title">Mi perfil</h1>
+    <p class="page-sub">Tus datos de acceso a Runcriticon.</p>
+
+    <div class="stack">
+
+      <section class="card" aria-labelledby="datos-title">
+        <div class="card-head">
+          <h2 id="datos-title" class="card-title">Datos personales</h2>
+          <p class="card-desc">Tu nombre es el que ven los entrenadores y alumnos del club.</p>
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <label for="nombre">Nombre</label>
+            <input id="nombre" value="Laura Gómez" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" value="laura.gomez@atletismopinares.es" readonly aria-describedby="email-hint">
+            <span id="email-hint" class="hint">Es tu usuario de acceso y no se puede cambiar desde aquí.</span>
+          </div>
+          <div class="readonly-row">
+            <div class="field">
+              <label for="rol">Rol</label>
+              <input id="rol" value="Administración del club" readonly>
+            </div>
+            <div class="field">
+              <label for="club">Club</label>
+              <input id="club" value="Club Atletismo Pinares" readonly>
+            </div>
+          </div>
+        </div>
+        <div class="card-foot">
+          <button class="btn btn-primary" disabled>Guardar cambios</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="pwd-title">
+        <div class="card-head">
+          <h2 id="pwd-title" class="card-title">Contraseña</h2>
+          <p class="card-desc">Al cambiarla se cierran tus sesiones en otros dispositivos; esta sigue abierta.</p>
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <label for="pwd-actual">Contraseña actual</label>
+            <input id="pwd-actual" type="password" autocomplete="current-password">
+          </div>
+          <div class="field">
+            <label for="pwd-nueva">Contraseña nueva</label>
+            <input id="pwd-nueva" type="password" autocomplete="new-password" aria-describedby="pwd-hint">
+            <span id="pwd-hint" class="hint">Entre 12 y 128 caracteres. Sin tu nombre ni tu email, y distinta de las últimas que has usado.</span>
+          </div>
+          <div class="field">
+            <label for="pwd-repite">Repite la contraseña nueva</label>
+            <input id="pwd-repite" type="password" autocomplete="new-password">
+          </div>
+        </div>
+        <div class="card-foot">
+          <button class="btn btn-primary">Cambiar contraseña</button>
+        </div>
+      </section>
+
+    </div>
+
+    <p class="note"><strong>Por qué el email no se edita:</strong> es la identidad de acceso. Cambiarlo
+      con garantías exige enviar un enlace de verificación a la dirección nueva antes de aplicarlo; se
+      deja fuera de esta pantalla.</p>
+
+    <!-- ============ Galería de estados ============ -->
+    <section class="states-gallery" aria-label="Galería de estados">
+      <h2 class="states-gallery-title">Galería de estados</h2>
+
+      <div class="gallery-grid">
+
+        <div class="demo-frame">
+          <div class="demo-label">Menú lateral del entrenador</div>
+          <nav class="nav" aria-label="Ejemplo: navegación del entrenador">
+            <div class="nav-section">Seguimiento</div>
+            <a class="active" href="#" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>Alertas</a>
+            <div class="nav-section">Personas</div>
+            <a href="#"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Alumnos</a>
+            <a href="#"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>Grupos</a>
+          </nav>
+          <p class="note">Una sección sin entradas visibles para el rol no se pinta: el entrenador no ve «Club».</p>
+        </div>
+
+        <div class="demo-frame">
+          <div class="demo-label">Entrenadores: dos pestañas, una entrada</div>
+          <h3 class="card-title">Entrenadores</h3>
+          <div class="tabs" role="tablist">
+            <a class="tab active" role="tab" aria-selected="true" href="#">Cuentas</a>
+            <a class="tab" role="tab" aria-selected="false" href="#">Carga</a>
+          </div>
+          <p class="note">«Cuentas» es la pantalla actual (/coaches: invitar, revocar sesiones, desactivar, baja).
+            «Carga» es la actual «Carga de entrenadores» (/club/entrenadores). Las dos rutas se mantienen; la
+            entrada del menú se marca activa en cualquiera de ellas.</p>
+        </div>
+
+        <div class="demo-frame">
+          <div class="demo-label">Nombre guardado</div>
+          <div class="alert success" role="status">
+            <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+            Nombre actualizado. Ya aparece así en la barra superior.
+          </div>
+        </div>
+
+        <div class="demo-frame">
+          <div class="demo-label">Error al cambiar la contraseña</div>
+          <div class="field">
+            <label for="demo-actual">Contraseña actual</label>
+            <input id="demo-actual" type="password" class="invalid" value="xxxxxxxxxxxx" aria-invalid="true" aria-describedby="demo-actual-err">
+            <span id="demo-actual-err" class="error">La contraseña actual no es correcta.</span>
+          </div>
+          <div class="field" style="margin-top:12px">
+            <label for="demo-nueva">Contraseña nueva</label>
+            <input id="demo-nueva" type="password" class="invalid" value="xxxxxxxx" aria-invalid="true" aria-describedby="demo-nueva-err">
+            <span id="demo-nueva-err" class="error">Debe tener al menos 12 caracteres.</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+</body>
+</html>
